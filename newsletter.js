@@ -6,8 +6,10 @@
     new URL("./newsletter.js", window.location.href).href;
 
   const assetBase = new URL("./", scriptUrl);
-  const stylesheetUrl = new URL("newsletter.css", assetBase).href;
-  const logoUrl = new URL("Stw_Logo.png", assetBase).href;
+  const stylesheetUrl = new URL(
+    "newsletter.css?v=20261129-compact",
+    assetBase
+  ).href;
 
   function loadStylesheet() {
     const existing = document.querySelector(
@@ -70,7 +72,6 @@
       <div
         class="stw-newsletter"
         id="stwNewsletter"
-        data-arena-channel="newsletter_html"
         aria-hidden="true"
         hidden
       >
@@ -82,6 +83,7 @@
           aria-modal="true"
           aria-labelledby="stwNewsletterTitle"
           aria-describedby="stwNewsletterDescription"
+          tabindex="-1"
         >
           <button
             class="stw-newsletter__close"
@@ -89,38 +91,23 @@
             aria-label="Close newsletter"
           ></button>
 
-          <img
-            class="stw-newsletter__logo"
-            src="${logoUrl}"
-            alt=""
-            aria-hidden="true"
-          />
-
-          <figure class="stw-newsletter__photo">
-            <img alt="" decoding="async" />
-            <figcaption class="stw-newsletter__photo-index">
-              image 02 / private record
-            </figcaption>
-          </figure>
-
           <div class="stw-newsletter__copy">
             <p class="stw-newsletter__eyebrow">
-              newsletter / private correspondence
+              springtime wishes
             </p>
 
             <h2
               class="stw-newsletter__title"
               id="stwNewsletterTitle"
             >
-              letters from<br />the archive
+              newsletter
             </h2>
 
             <p
               class="stw-newsletter__offer"
               id="stwNewsletterDescription"
             >
-              early notice of new garments, private offerings,
-              and notes from the archive
+              Collection releases and updates from Springtime Wishes.
             </p>
 
             <form
@@ -130,7 +117,7 @@
               novalidate
             >
               <div class="stw-newsletter__form-row">
-                <label class="sr" for="stwNewsletterEmail">
+                <label class="stw-newsletter__sr-only" for="stwNewsletterEmail">
                   email address
                 </label>
 
@@ -149,7 +136,7 @@
                   class="stw-newsletter__submit"
                   type="submit"
                 >
-                  receive letters
+                  subscribe
                 </button>
               </div>
 
@@ -161,7 +148,7 @@
                   leave this field empty
                   <input
                     type="text"
-                    name="STW_WEBSITE"
+                    name="b_32f106db056071216c335f2ed_374a4e895b"
                     tabindex="-1"
                     autocomplete="off"
                   />
@@ -169,8 +156,7 @@
               </div>
 
               <p class="stw-newsletter__fineprint">
-                occasional correspondence from springtime wishes.
-                leave whenever you wish.
+                You may unsubscribe at any time.
               </p>
 
               <p
@@ -201,10 +187,6 @@
     ".stw-newsletter__close"
   );
 
-  const photo = root.querySelector(
-    ".stw-newsletter__photo img"
-  );
-
   const form = root.querySelector(
     ".stw-newsletter__form"
   );
@@ -221,9 +203,6 @@
     ".stw-newsletter__status"
   );
 
-  const arenaChannel =
-    root.dataset.arenaChannel || "newsletter_html";
-
   const mailchimpAction =
     (form.dataset.mailchimpAction || "").trim();
 
@@ -237,7 +216,7 @@
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-  const transitionTime = reducedMotion ? 20 : 1700;
+  const transitionTime = reducedMotion ? 20 : 200;
   const openDelay = reducedMotion ? 250 : 1450;
 
   const storageKey = "stw-newsletter-state-v1";
@@ -249,6 +228,7 @@
   let focusTimer = 0;
   let submitTimer = 0;
   let opened = false;
+  let subscriptionReceived = false;
 
   const safeStorage = {
     get() {
@@ -310,25 +290,20 @@
       });
     });
 
-    if (
-      window.matchMedia(
+    window.clearTimeout(focusTimer);
+    focusTimer = window.setTimeout(() => {
+      if (!opened) return;
+      const focusTarget = window.matchMedia(
         "(hover: hover) and (pointer: fine)"
-      ).matches
-    ) {
-      window.clearTimeout(focusTimer);
-
-      focusTimer = window.setTimeout(() => {
-        if (opened) {
-          email.focus({ preventScroll: true });
-        }
-      }, Math.min(900, transitionTime));
-    }
+      ).matches ? email : closeButton;
+      focusTarget.focus({ preventScroll: true });
+    }, transitionTime);
   }
 
   function closeNewsletter({ remember = true } = {}) {
     if (!opened) return;
 
-    if (remember) {
+    if (remember && !subscriptionReceived) {
       safeStorage.set("closed");
     }
 
@@ -349,64 +324,6 @@
         previousFocus.focus({ preventScroll: true });
       }
     }, transitionTime);
-  }
-
-  function imageUrlFromBlock(block) {
-    return (
-      block?.image?.display?.url ||
-      block?.image?.large?.url ||
-      block?.image?.original?.url ||
-      ""
-    );
-  }
-
-  async function getArenaPhoto(channel) {
-    const response = await fetch(
-      `https://api.are.na/v2/channels/${encodeURIComponent(
-        channel
-      )}/contents?per=100`,
-      {
-        headers: {
-          Accept: "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `Are.na request failed: ${response.status}`
-      );
-    }
-
-    const data = await response.json();
-
-    const block = (data.contents || []).find(
-      (item) =>
-        item.class === "Image" &&
-        imageUrlFromBlock(item)
-    );
-
-    if (!block) {
-      throw new Error(
-        "No image block found in the Are.na channel"
-      );
-    }
-
-    return imageUrlFromBlock(block);
-  }
-
-  function preloadPhoto(url) {
-    return new Promise((resolve, reject) => {
-      const preload = new Image();
-
-      preload.onload = () => {
-        photo.src = url;
-        resolve();
-      };
-
-      preload.onerror = reject;
-      preload.src = url;
-    });
   }
 
   function plainMailchimpMessage(value) {
@@ -446,20 +363,22 @@
       );
 
       const formData = new FormData(form);
+      const userId = url.searchParams.get("u");
+      const audienceId = url.searchParams.get("id");
+      const honeypotName = userId && audienceId
+        ? `b_${userId}_${audienceId}`
+        : "";
+
+      if (honeypotName && String(formData.get(honeypotName) || "").trim()) {
+        reject(new Error(
+          "The subscription could not be completed. Please try again"
+        ));
+        return;
+      }
 
       formData.forEach((value, key) => {
         url.searchParams.set(key, value);
       });
-
-      const userId = url.searchParams.get("u");
-      const audienceId = url.searchParams.get("id");
-
-      if (userId && audienceId) {
-        url.searchParams.set(
-          `b_${userId}_${audienceId}`,
-          ""
-        );
-      }
 
       const callbackName =
         `stwMailchimp_${Date.now()}_` +
@@ -526,6 +445,7 @@
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submit.disabled) return;
     setStatus("");
 
     if (!email.checkValidity()) {
@@ -534,21 +454,18 @@
     }
 
     submit.disabled = true;
-    submit.textContent = "entering...";
+    submit.textContent = "subscribing...";
 
     try {
       await subscribeWithMailchimp();
 
+      subscriptionReceived = true;
       safeStorage.set("subscribed");
       setStatus(
-        "your address has entered the archive."
+        "Request received. Check your inbox for any confirmation required."
       );
 
       submit.textContent = "received";
-
-      window.setTimeout(() => {
-        closeNewsletter({ remember: false });
-      }, 950);
     } catch (error) {
       const pending =
         error?.message ===
@@ -562,7 +479,7 @@
       );
 
       submit.disabled = false;
-      submit.textContent = "receive letters";
+      submit.textContent = "subscribe";
     }
   }
 
@@ -609,26 +526,18 @@
   root.hidden = true;
   root.setAttribute("aria-hidden", "true");
 
-  if (mayOpen()) {
-    Promise.all([
-      stylesReady,
-      getArenaPhoto(arenaChannel).then(
-        preloadPhoto
-      ),
-    ])
-      .then(() => {
-        window.setTimeout(
-          openNewsletter,
-          openDelay
-        );
-      })
-      .catch((error) => {
-        console.warn(
-          "Springtime Wishes newsletter image failed:",
-          error
-        );
-      });
-  }
+  stylesReady
+    .then(() => {
+      if (mayOpen()) {
+        window.setTimeout(openNewsletter, openDelay);
+      }
+    })
+    .catch((error) => {
+      console.warn(
+        "Springtime Wishes newsletter styles failed:",
+        error
+      );
+    });
 
   window.stwNewsletter = {
     open: openNewsletter,
