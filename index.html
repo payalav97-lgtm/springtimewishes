@@ -952,6 +952,40 @@ body.is-frozen *{animation-play-state:paused!important}
   }
 }
 
+/* Original wordmark at the foot of the homepage. */
+.home-footer {
+  position:absolute;
+  left:calc(clamp(14px,2.1vw,30px) + env(safe-area-inset-left,0px));
+  bottom:calc(20px + env(safe-area-inset-bottom,0px));
+  z-index:76;
+  pointer-events:none;
+}
+.home-footer__logo {
+  display:block;
+  width:180px;
+  max-width:40vw;
+  height:auto;
+  filter:brightness(0) invert(1);
+  opacity:.8;
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .home-footer {
+    left:50%;
+    bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    transform:translateX(-50%);
+  }
+  .home-footer__logo {
+    width:150px;
+    max-width:60vw;
+  }
+  .index {
+    bottom:calc(52px + env(safe-area-inset-bottom,0px));
+  }
+  .manifest-full {
+    bottom:calc(176px + env(safe-area-inset-bottom,0px));
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1004,6 +1038,10 @@ body.is-frozen *{animation-play-state:paused!important}
     <a href="black_garden_index.html">black garden index</a>
     <a href="contact.html">contact</a>
   </nav>
+
+  <footer class="home-footer" aria-label="Springtime Wishes">
+    <img class="home-footer__logo" src="./Stw_Logo.png" width="2048" height="343" alt="Springtime Wishes" decoding="async" />
+  </footer>
 
   <div class="vignette" aria-hidden="true"></div>
 </div>
@@ -1428,6 +1466,6 @@ body.is-frozen *{animation-play-state:paused!important}
   pointerDrift();
 })();
 </script>
-<script src="./newsletter.js" defer></script>
+<script src="./newsletter.js?v=20261129-footer" defer></script>
 </body>
 </html>

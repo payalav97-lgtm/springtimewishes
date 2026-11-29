@@ -155,10 +155,6 @@
                 </label>
               </div>
 
-              <p class="stw-newsletter__fineprint">
-                You may unsubscribe at any time.
-              </p>
-
               <p
                 class="stw-newsletter__status"
                 role="status"
