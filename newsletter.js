@@ -7,7 +7,7 @@
 
   const assetBase = new URL("./", scriptUrl);
   const stylesheetUrl = new URL(
-    "newsletter.css?v=20261129-compact",
+    "newsletter.css?v=20261129-original-logo",
     assetBase
   ).href;
 
@@ -92,9 +92,14 @@
           ></button>
 
           <div class="stw-newsletter__copy">
-            <p class="stw-newsletter__eyebrow">
-              springtime wishes
-            </p>
+            <img
+              class="stw-newsletter__logo"
+              src="${new URL('Stw_Logowhite.png', assetBase).href}"
+              width="2048"
+              height="417"
+              alt="Springtime Wishes"
+              decoding="async"
+            />
 
             <h2
               class="stw-newsletter__title"

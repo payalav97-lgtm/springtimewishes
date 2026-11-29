@@ -65,14 +65,12 @@
   padding: 42px 36px 30px;
 }
 
-.stw-newsletter__eyebrow {
+.stw-newsletter__logo {
+  display: block;
+  width: 200px;
+  max-width: calc(100% - 24px);
+  height: auto;
   margin: 0;
-  padding-right: 24px;
-  color: var(--newsletter-ink);
-  font-size: 10px;
-  line-height: 1.5;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .stw-newsletter__title {
