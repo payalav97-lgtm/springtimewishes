@@ -149,7 +149,7 @@ body:after{content:"";position:fixed;inset:8px;z-index:28;border:1px solid rgba(
   let current = null,offset=0,groupWidth=0,lastFrame=0,raf=0,playing=true,dragging=false,dragX=0,dragOffset=0,dragMoved=false,detailIndex=0;
   const nativeTouch=window.matchMedia('(pointer:coarse) and (hover:none)').matches||
     (navigator.maxTouchPoints>0&&window.matchMedia('(max-width:640px)').matches);
-  let railTouch=null,detailTouch=null,nativeWritten=0;
+  let railTouch=false,detailTouch=null,nativeWritten=0,nativeResumeAt=0;
   if(nativeTouch){viewport.classList.add('native-touch');detail.classList.add('native-touch')}
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pad=n=>String(n).padStart(2,'0');
@@ -219,7 +219,7 @@ body:after{content:"";position:fixed;inset:8px;z-index:28;border:1px solid rgba(
     progress.textContent=pad(idx+1)+' / '+pad(current.images.length);
   }
   function frame(ts){
-    if(!viewer.hidden&&playing&&!dragging&&(!nativeTouch||(!railTouch&&detail.hidden))&&current&&current.images.length>1){
+    if(!viewer.hidden&&playing&&!dragging&&(!nativeTouch||(!railTouch&&detail.hidden&&ts>=nativeResumeAt))&&current&&current.images.length>1){
       if(lastFrame){offset+=(Math.min(45,ts-lastFrame)/1000)*46;paint()}
     }
     lastFrame=ts;
@@ -270,7 +270,7 @@ body:after{content:"";position:fixed;inset:8px;z-index:28;border:1px solid rgba(
     try{history.replaceState(null,'','#'+c.slug)}catch(e){}
   }
   function closeLookbook(){
-    railTouch=null;detailTouch=null;
+    railTouch=false;detailTouch=null;nativeResumeAt=0;
     closeDetail();viewer.hidden=true;current=null;lastFrame=0;document.body.style.overflow='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   }
   function openDetail(index){
@@ -305,22 +305,20 @@ body:after{content:"";position:fixed;inset:8px;z-index:28;border:1px solid rgba(
     const passive={passive:true};
     const oneTouch=e=>e.touches.length===1?e.touches[0]:null;
     const ended=(e,t)=>[...e.changedTouches].find(p=>p.identifier===t.id);
-    viewport.addEventListener('touchstart',e=>{
-      const p=oneTouch(e);
-      railTouch=p?{id:p.identifier,x:p.clientX,y:p.clientY}:null;
+    // Let native drag and momentum finish, then continue the selected motion mode.
+    const deferRailMotion=()=>{nativeResumeAt=performance.now()+420};
+    viewport.addEventListener('touchstart',()=>{railTouch=true;deferRailMotion()},passive);
+    viewport.addEventListener('touchend',e=>{
+      railTouch=e.touches.length>0;syncNativeScroll();deferRailMotion();
     },passive);
-    viewport.addEventListener('touchmove',e=>{
-      const p=oneTouch(e);
-      if(!railTouch||!p||p.identifier!==railTouch.id||!playing)return;
-      const dx=Math.abs(p.clientX-railTouch.x),dy=Math.abs(p.clientY-railTouch.y);
-      if(dx>8&&dx>dy){setPlay(false);syncNativeScroll()}
+    viewport.addEventListener('touchcancel',e=>{
+      railTouch=e.touches.length>0;syncNativeScroll();deferRailMotion();
     },passive);
-    viewport.addEventListener('touchend',e=>{if(!railTouch||ended(e,railTouch)){railTouch=null;lastFrame=0}},passive);
-    viewport.addEventListener('touchcancel',()=>{railTouch=null;lastFrame=0},passive);
     viewport.addEventListener('scroll',()=>{
       if(viewer.hidden||!groupWidth)return;
-      if(playing&&Math.abs(viewport.scrollLeft-nativeWritten)>2)setPlay(false);
-      if(!playing)syncNativeScroll();
+      if(railTouch||!playing||Math.abs(viewport.scrollLeft-nativeWritten)>2){
+        syncNativeScroll();deferRailMotion();
+      }
     },passive);
     detail.addEventListener('touchstart',e=>{
       const p=oneTouch(e);
