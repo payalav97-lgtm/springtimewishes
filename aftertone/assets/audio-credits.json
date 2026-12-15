@@ -1,0 +1,38 @@
+{
+  "instrument": "Real struck and rubbed metal singing bowl recordings",
+  "recordist": "Joseph Sardin",
+  "publisher": "BigSoundBank",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "recording_pages": [
+    "https://bigsoundbank.com/tibetan-bowl-struck-s1110.html",
+    "https://bigsoundbank.com/tibetan-bowl-singing-s1109.html"
+  ],
+  "original_sha256": {
+    "strike-original.wav": "77bd1f1d355a1108e34df6b3ae00428f3d9f5871ea43f7a1c3a1d9606160d242",
+    "rub-original.wav": "a193c64a769eb48454a837bd77c2ee3d9e4c3f057c72296e490d6b16c4507115"
+  },
+  "processing": "Strike: 80 ms trim, +9.54 dB body gain, smooth transient attenuation, 25 s duration. Rub: phase-selected periodic crossfade of recorded friction; RMS normalized to 0.19. 48 kHz mono PCM. No generated partials.",
+  "pitch_reference_hz": {
+    "strike": 305.05,
+    "rubbing": 303.6
+  },
+  "assets": [
+    {
+      "file": "bowl-strike.wav",
+      "seconds": 25.0,
+      "peak_dbfs": -1.72,
+      "first_second_rms_dbfs": -14.93,
+      "sha256": "93a093b7038af9e7faf29f20a9036da17401033e44c9fe2acd385b752aed047a"
+    },
+    {
+      "file": "bowl-rub-loop.wav",
+      "seconds": 2.01942,
+      "peak_dbfs": -4.64,
+      "first_second_rms_dbfs": -14.01,
+      "sha256": "579be6082ad74e2aa48ba4ecc078a89e8f816b366e4cdd4f56e62a17943a55ab",
+      "loop_rms_dbfs": -14.42,
+      "boundary_step": 0.014318
+    }
+  ]
+}

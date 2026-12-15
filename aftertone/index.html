@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Aftertone by Springtime Wishes. A responsive singing bowl, shaped by touch and time.">
+  <title>Springtime Wishes — aftertone</title>
+  <link rel="preload" href="assets/AktivGrotesk-Light.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/LTC-Metropolitan-Italic.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="style.css?v=5-practices">
+  <script src="aftertone-audio.js?v=5-practices" defer></script>
+  <script src="rim-gesture.js" defer></script>
+  <script src="practices.js?v=5-practices" defer></script>
+  <script src="biofeedback.js?v=5-practices" defer></script>
+  <script src="session-clock.js?v=5-practices" defer></script>
+  <script src="strings.js?v=5-practices" defer></script>
+  <script src="app.js?v=5-practices" defer></script>
+  <script src="studio.js?v=5-practices" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <a href="https://springtimewishes.com/" aria-label="Springtime Wishes homepage"><img class="logo" src="assets/logo-light.png" alt="Springtime Wishes" width="245" height="49"></a>
+      <nav class="headnav" aria-label="Navigation"><a href="#listeningIndex" data-i18n="indexLink">practices</a><div class="language" aria-label="Language"><button id="languageEN" aria-pressed="true" lang="en">en</button><button id="languageES" aria-pressed="false" lang="es">es</button></div><a class="return-index" href="https://springtimewishes.com/">return to index</a></nav>
+    </header>
+    <nav class="practice-navigator" id="practiceNavigator" aria-labelledby="practiceNavigatorTitle" tabindex="-1">
+      <div class="practice-nav-heading"><p id="practiceNavigatorTitle" data-i18n="choosePractice">choose a practice</p><a href="#listeningIndex" data-i18n="viewAllPractices">view all practices</a></div>
+      <div class="practice-shortcuts" id="practiceShortcuts"></div>
+    </nav>
+    <main>
+      <section class="after-main" aria-labelledby="title">
+        <div class="bowl-art" id="bowlArt">
+          <img id="bowlImage" src="assets/bowl.jpg" alt="" draggable="false" width="1260" height="1100">
+          <div class="image-shade" aria-hidden="true"></div>
+          <div id="instrument" tabindex="0" role="button" aria-label="Singing bowl. Tap to strike. Move slowly around the rim to sing. With a keyboard, press Space to strike, or hold the left or right arrow to sing." aria-describedby="gestureHint">
+            <svg id="rimVisual" aria-hidden="true"><ellipse id="rimGuide"></ellipse><ellipse id="resonanceRing"></ellipse><circle id="contactPoint" r="4"></circle></svg>
+          </div>
+        </div>
+        <div class="after-content">
+          <div class="caps muted">frequency / aftertone</div>
+          <h1 id="title" class="italic">aftertone</h1>
+          <p class="subtext">A single metallic bowl. Listen to the sound as it leaves the object.</p>
+          <div class="actions"><button id="begin" class="action" type="button">begin listening</button><button id="strike" class="textaction" type="button">strike bowl</button></div>
+          <p id="gestureHint" class="gesture-hint">Begin, then circle the rim slowly.</p>
+          <p id="audioError" class="error" role="alert" hidden></p>
+        </div>
+        <div class="after-meta"><strong id="afterHz">305 Hz</strong><span class="small muted">fundamental</span></div>
+        <div class="object-label caps muted">blackened metal<br><span>touch / resonance</span></div>
+      </section>
+      <section class="parameters" aria-label="Sound settings">
+        <div class="control"><label for="frequency">frequency<output for="frequency">305 Hz</output></label><input type="range" id="frequency" min="110" max="330" value="305" step="1" data-unit=" Hz"></div>
+        <div class="control" id="intervalControl"><label for="interval">interval<output for="interval">18 s</output></label><input type="range" id="interval" min="5" max="40" value="18" step="1" data-unit=" s" disabled><span class="sr-only">Available in interval mode.</span></div>
+        <div class="control"><label for="force">intensity<output for="force">70%</output></label><input type="range" id="force" min="10" max="100" value="70" step="1" data-unit="%"></div>
+        <div class="control"><label for="resonance">resonance<output for="resonance">18 s</output></label><input type="range" id="resonance" min="4" max="20" value="18" step="1" data-unit=" s"></div>
+        <div class="control"><label for="space">space<output for="space">62%</output></label><input type="range" id="space" min="0" max="100" value="62" step="1" data-unit="%"></div>
+        <div class="control"><label for="echo">echo<output for="echo">38%</output></label><input type="range" id="echo" min="0" max="70" value="38" step="1" data-unit="%"></div>
+        <div class="control"><label for="volume">volume<output for="volume">68%</output></label><input type="range" id="volume" min="0" max="100" value="68" step="1" data-unit="%"></div>
+      </section>
+    <footer class="foot">
+      <div class="modes" role="group" aria-label="Listening mode"><button id="touchMode" type="button" aria-pressed="true">touch</button><button id="autoMode" type="button" aria-pressed="false">interval</button></div>
+      <div class="sound-state"><span class="statusdot" aria-hidden="true"></span><span id="playstate" role="status" aria-live="polite">sound off</span><span id="elapsed">00:00</span></div>
+      <div class="foot-actions"><button id="help" class="quiet" type="button">no sound?</button><button id="focus" class="quiet" type="button" aria-pressed="false">hide interface</button></div>
+    </footer>
+      <section class="listening-index" id="listeningIndex" aria-labelledby="indexTitle">
+        <div class="section-intro">
+          <div><p class="section-kicker" data-i18n="collection">springtime wishes / listening practices</p><h2 class="italic" id="indexTitle" data-i18n="indexTitle" tabindex="-1">sound, with intention.</h2></div>
+          <p class="section-lead" data-i18n="indexIntro">Choose a practice and let the sound mark a space for attention.</p>
+        </div>
+        <table class="practice-table">
+          <caption class="sr-only" data-i18n="tableCaption">Listening practices, sound mixtures, attention cues and duration</caption>
+          <thead><tr><th scope="col" data-i18n="practice">practice</th><th scope="col" data-i18n="sound">sound</th><th scope="col" data-i18n="attention">attention</th><th scope="col" data-i18n="duration">duration</th><th scope="col"><span class="sr-only" data-i18n="select">select</span></th></tr></thead>
+          <tbody id="practiceRows"></tbody>
+        </table>
+        <p class="table-note" data-i18n="bodyNote">Body cues guide attention. A tone does not target or treat an organ.</p>
+        <section class="practice-player" id="practicePlayer" aria-labelledby="selectedTitle" tabindex="-1">
+          <div class="selected-copy">
+            <p class="section-kicker" id="selectedKicker" data-i18n="yourPractice">your practice</p>
+            <h3 class="italic" id="selectedTitle">return</h3>
+            <p class="practice-instruction" id="practiceInstruction"></p>
+            <div class="practice-tags"><span id="selectedMix"></span><span id="selectedEvidence"></span></div>
+            <p class="opening-description" id="openingDescription"></p>
+            <div class="practice-note"><h4 data-i18n="practiceNotes">about this practice</h4><p id="selectedNotes"></p><a id="selectedSources" href="#sourcesPanel" data-i18n="sources">sources</a></div>
+          </div>
+          <div class="session-side">
+            <div class="session-time"><output id="sessionTime">03:00</output><span id="sessionState" role="status" data-i18n="ready">ready</span></div>
+            <div class="session-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sessionProgress"><span id="sessionProgressFill"></span></div>
+            <label class="checkline" id="headphoneConsent" hidden><input type="checkbox" id="headphones"><span data-i18n="headphones">I am wearing stereo headphones</span></label>
+            <div class="session-actions"><button type="button" class="action" id="sessionStart" data-i18n="beginPractice">begin practice</button><button type="button" class="textaction" id="sessionReset" data-i18n="reset">reset</button><button type="button" class="textaction" id="sleepDim" data-i18n="dimScreen" hidden>quiet view</button></div>
+            <label class="duration-field" for="sessionDuration"><span data-i18n="duration">duration</span><select id="sessionDuration"><option value="3">3 min</option><option value="5">5 min</option><option value="6">6 min</option><option value="8">8 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label>
+            <p class="session-message" id="sessionMessage" role="status"></p>
+            <a class="practice-return textaction" href="#practiceNavigator" data-i18n="changePractice">choose another practice</a>
+          </div>
+          <div class="breath-guide" id="breathGuide" hidden>
+            <div class="breath-orbit" aria-hidden="true"><div id="breathDisc"></div></div>
+            <div><p class="breath-phase" id="breathPhase" data-i18n="followBreath">follow the breath</p><p id="breathCount">4 s / 6 s</p><p class="small-note" data-i18n="breathHint">Breathe gently. In for four, out for six. No holding. Return to your natural rhythm whenever you need.</p></div>
+          </div>
+        </section>
+        <div class="instrument-panels">
+          <details class="instrument-panel" id="mixPanel">
+            <summary><span data-i18n="shapeMix">shape the mix</span><span class="panel-summary" id="binauralSummary" data-i18n="bowlOnly">bowl only</span></summary>
+            <div class="panel-content">
+              <label class="checkline"><input type="checkbox" id="binauralEnabled"><span data-i18n="addBinaural">add a binaural layer</span></label>
+              <p class="small-note" data-i18n="headphoneNote">Use both earpieces with mono audio off. The bowl works with speakers; binaural listening needs separate left and right channels.</p>
+              <button class="textaction" type="button" id="channelTest" data-i18n="testChannels">test left / right</button><p class="small-note" id="channelStatus" role="status"></p>
+              <div class="binaural-controls">
+                <div class="control"><label for="carrier"><span data-i18n="carrier">tone centre</span><output for="carrier">340 Hz</output></label><input id="carrier" type="range" min="120" max="500" value="340" step="1" data-unit=" Hz"></div>
+                <div class="control"><label for="beat"><span data-i18n="difference">binaural difference</span><output for="beat">10 Hz</output></label><input id="beat" type="range" min="1" max="30" value="10" step=".5" data-unit=" Hz"></div>
+                <div class="control"><label for="binauralLevel"><span data-i18n="binauralLevel">binaural level</span><output for="binauralLevel">25%</output></label><input id="binauralLevel" type="range" min="0" max="100" value="25" step="1" data-unit="%"></div>
+              </div>
+              <p class="channel-values" id="channelValues">L 335 Hz / R 345 Hz</p><p class="small-note" id="binauralStatus" role="status"></p>
+              <div class="mix-save"><label class="sr-only" for="mixName" data-i18n="mixName">mix name</label><input id="mixName" type="text" maxlength="40" placeholder="my mix"><button class="textaction" id="saveMix" type="button" data-i18n="saveMix">save mix</button><button class="textaction" id="loadMix" type="button" data-i18n="loadMix" disabled>load saved mix</button><button class="textaction" id="clearMix" type="button" data-i18n="clearMix" disabled>clear</button></div>
+              <p class="small-note" id="saveStatus" role="status" data-i18n="localMix">Saved only in this browser. No account or health data is stored.</p>
+            </div>
+          </details>
+          <details class="instrument-panel" id="bioPanel">
+            <summary><span data-i18n="biofeedback">live biofeedback</span><span class="panel-summary" id="bioBadge" data-i18n="sensorNeeded">sensor required</span></summary>
+            <div class="panel-content">
+              <p data-i18n="bioIntro">Let measured pulse shape the interval between bowl strikes. Connect a Bluetooth heart-rate sensor that broadcasts the standard Heart Rate Service.</p>
+              <div class="pulse-readout"><output id="pulseValue">—</output><span data-i18n="bpm">beats / min</span><span id="signalStatus" role="status" data-i18n="noSignal">no signal</span></div>
+              <svg class="pulse-plot" viewBox="0 0 500 80" role="img" aria-label="Recent measured pulse" id="pulsePlot"><path id="pulsePath" d=""></path></svg>
+              <div class="bio-actions"><button class="action" type="button" id="connectSensor" data-i18n="connectSensor">connect sensor</button><button class="textaction" type="button" id="disconnectSensor" data-i18n="disconnect" disabled>disconnect</button></div>
+              <label class="checkline"><input type="checkbox" id="pulseLink" disabled><span data-i18n="followPulse">let pulse set the bowl interval</span></label>
+              <p class="small-note" id="bioCompatibility"></p><p class="small-note" id="bioMessage" role="status"></p>
+              <p class="small-note" data-i18n="bioPrivacy">Readings stay in this page and are cleared on disconnect. Pulse is a listening signal, not a diagnosis, stress score or HRV measurement.</p>
+            </div>
+          </details>
+        </div>
+        <details class="research-panel" id="researchPanel"><summary data-i18n="research">research & practice notes</summary><div class="research-intro"><p data-i18n="researchIntro">These are contemporary listening practices. Session lengths and bowl mixtures are Springtime Wishes compositions, not tested medical protocols.</p><p data-i18n="researchDistinction">Bowl pitch is audible sound. Binaural Hz is the difference between two ear channels. Six breaths per minute describes a breathing rhythm, not a healing tone.</p><p data-i18n="listenComfortably">Listen at a comfortable level. Stop if the sound or breathing feels uncomfortable. These practices are not a treatment for a medical condition.</p></div><div id="researchNotes" class="research-sources"></div><details class="source-directory" id="sourcesPanel"><summary data-i18n="sources">sources</summary><p class="small-note" data-i18n="sourcesIntro">Original studies and practice references.</p><ol id="researchSources" class="source-list"></ol></details></details>
+      </section>
+    </main>
+  </div>
+  <div class="focus-tools" aria-label="Focus controls" hidden><button id="focusStop" type="button">end listening</button><span id="focusBreath" hidden></span><button id="focusPractices" type="button" data-i18n="indexLink">practices</button><button id="focusReturn" type="button">show interface</button></div>
+  <dialog id="soundHelp" aria-labelledby="helpTitle">
+    <button class="close-dialog" id="closeHelp" aria-label="Close sound help" type="button">close</button>
+    <h2 class="italic" id="helpTitle">listening</h2>
+    <p>Tap below to activate the bowl. Then move slowly around its edge.</p>
+    <button class="action" id="testAudio" type="button">activate sound</button>
+    <p class="help-detail">If you cannot hear it, raise your media volume and check where your phone is sending audio. You can also open this page directly in Safari or Chrome.</p>
+    <p id="helpStatus" role="status" aria-live="polite"></p>
+  </dialog>
+  <noscript><p class="no-js">Enable JavaScript to play aftertone.</p></noscript>
+</body>
+</html>
