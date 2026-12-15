@@ -8,26 +8,27 @@
   <title>Springtime Wishes — aftertone</title>
   <link rel="preload" href="assets/AktivGrotesk-Light.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/LTC-Metropolitan-Italic.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7-refined">
+  <link rel="stylesheet" href="style.css?v=10-i18n">
   <link rel="stylesheet" href="practice-reader.css?v=8-reader">
-  <link rel="stylesheet" href="language-options.css?v=10-locales">
   <script src="aftertone-audio.js?v=6-notes" defer></script>
   <script src="rim-gesture.js" defer></script>
   <script src="practices.js?v=6-notes" defer></script>
   <script src="biofeedback.js?v=6-notes" defer></script>
   <script src="session-clock.js?v=6-notes" defer></script>
-  <script src="strings.js?v=6-notes" defer></script>
-  <script src="locales-ui.js?v=10-locales" defer></script>
-  <script src="locales-practices.js?v=10-locales" defer></script>
-  <script src="app.js?v=10-locales" defer></script>
-  <script src="practice-reader.js?v=10-locales" defer></script>
-  <script src="studio.js?v=10-locales" defer></script>
+  <script src="strings.js?v=10-i18n" defer></script>
+  <script src="locales/ja.js?v=10-i18n" defer></script>
+  <script src="locales/ko.js?v=10-i18n" defer></script>
+  <script src="locales/fr.js?v=10-i18n" defer></script>
+  <script src="i18n.js?v=10-i18n" defer></script>
+  <script src="app.js?v=10-i18n" defer></script>
+  <script src="practice-reader.js?v=10-i18n" defer></script>
+  <script src="studio.js?v=10-i18n" defer></script>
 </head>
 <body>
   <div class="page">
     <header class="header">
-      <a href="https://springtimewishes.com/" aria-label="Springtime Wishes homepage"><img class="logo" src="assets/logo-light.png" alt="Springtime Wishes" width="245" height="49"></a>
-      <nav class="headnav" aria-label="Navigation"><a href="#listeningIndex" data-i18n="indexLink">practices</a><div class="language" aria-label="Language"><button id="languageEN" aria-pressed="true" lang="en">en</button><button id="languageES" aria-pressed="false" lang="es">es</button><button id="languageJA" type="button" aria-pressed="false" lang="ja" aria-label="日本語" title="日本語">ja</button><button id="languageKO" type="button" aria-pressed="false" lang="ko" aria-label="한국어" title="한국어">ko</button><button id="languageFR" type="button" aria-pressed="false" lang="fr" aria-label="Français" title="Français">fr</button></div><a class="return-index" href="https://springtimewishes.com/">return to index</a></nav>
+      <a href="https://springtimewishes.com/" aria-label="Springtime Wishes homepage" data-i18n-aria="homeLabel"><img class="logo" src="assets/logo-light.png" alt="Springtime Wishes" width="245" height="49"></a>
+      <nav class="headnav" aria-label="Navigation" data-i18n-aria="navigation"><a href="#listeningIndex" data-i18n="indexLink">practices</a><div class="language"><select id="languageSelect" class="language-select" aria-label="Language"><option value="en" lang="en" aria-label="English">en</option><option value="es" lang="es" aria-label="Español">es</option><option value="ja" lang="ja" aria-label="日本語">jp</option><option value="ko" lang="ko" aria-label="한국어">kr</option><option value="fr" lang="fr" aria-label="Français">fr</option></select></div><a class="return-index" data-i18n="returnIndex" href="https://springtimewishes.com/">return to index</a></nav>
     </header>
     <nav class="practice-navigator" id="practiceNavigator" aria-labelledby="practiceNavigatorTitle" tabindex="-1">
       <div class="practice-nav-heading"><p id="practiceNavigatorTitle" data-i18n="choosePractice">choose a practice</p><a href="#listeningIndex" data-i18n="viewAllPractices">view all practices</a></div>
@@ -38,24 +39,24 @@
         <div class="bowl-art" id="bowlArt">
           <img id="bowlImage" src="assets/bowl.jpg" alt="" draggable="false" width="1260" height="1100">
           <div class="image-shade" aria-hidden="true"></div>
-          <div id="instrument" tabindex="0" role="button" aria-label="Singing bowl. Tap to strike. Move slowly around the rim to sing. With a keyboard, press Space to strike, or hold the left or right arrow to sing." aria-describedby="gestureHint">
+          <div id="instrument" tabindex="0" role="button" aria-label="Singing bowl. Tap to strike. Move slowly around the rim to sing. With a keyboard, press Space to strike, or hold the left or right arrow to sing." aria-describedby="gestureHint" data-i18n-aria="instrumentLabel">
             <svg id="rimVisual" aria-hidden="true"><ellipse id="rimGuide"></ellipse><ellipse id="resonanceRing"></ellipse><circle id="contactPoint" r="4"></circle></svg>
           </div>
         </div>
         <div class="after-content">
-          <div class="caps muted">frequency / aftertone</div>
+          <div class="caps muted" data-i18n="heroKicker">frequency / aftertone</div>
           <h1 id="title" class="italic">aftertone</h1>
-          <p class="subtext">A single metallic bowl. Listen to the sound as it leaves the object.</p>
+          <p class="subtext" data-i18n="heroSubtext">A single metallic bowl. Listen to the sound as it leaves the object.</p>
           <div class="actions"><button id="begin" class="action" type="button">begin listening</button><button id="strike" class="textaction" type="button">strike bowl</button></div>
           <p id="gestureHint" class="gesture-hint">Begin, then circle the rim slowly.</p>
           <p id="audioError" class="error" role="alert" hidden></p>
         </div>
-        <div class="after-meta"><strong id="afterHz">305 Hz</strong><span class="small muted">fundamental</span></div>
+        <div class="after-meta"><strong id="afterHz">305 Hz</strong><span class="small muted" data-i18n="fundamental">fundamental</span></div>
         <div class="object-label caps muted">blackened metal<br><span>touch / resonance</span></div>
       </section>
-      <section class="parameters" aria-label="Sound settings">
+      <section class="parameters" aria-label="Sound settings" data-i18n-aria="soundSettings">
         <div class="control"><label for="frequency">frequency<output for="frequency">305 Hz</output></label><input type="range" id="frequency" min="110" max="330" value="305" step="1" data-unit=" Hz"></div>
-        <div class="control" id="intervalControl"><label for="interval">interval<output for="interval">18 s</output></label><input type="range" id="interval" min="5" max="40" value="18" step="1" data-unit=" s" disabled><span class="sr-only">Available in interval mode.</span></div>
+        <div class="control" id="intervalControl"><label for="interval">interval<output for="interval">18 s</output></label><input type="range" id="interval" min="5" max="40" value="18" step="1" data-unit=" s" disabled><span class="sr-only" data-i18n="intervalAvailable">Available in interval mode.</span></div>
         <div class="control"><label for="force">intensity<output for="force">70%</output></label><input type="range" id="force" min="10" max="100" value="70" step="1" data-unit="%"></div>
         <div class="control"><label for="resonance">resonance<output for="resonance">18 s</output></label><input type="range" id="resonance" min="4" max="20" value="18" step="1" data-unit=" s"></div>
         <div class="control"><label for="space">space<output for="space">62%</output></label><input type="range" id="space" min="0" max="100" value="62" step="1" data-unit="%"></div>
@@ -63,7 +64,7 @@
         <div class="control"><label for="volume">volume<output for="volume">68%</output></label><input type="range" id="volume" min="0" max="100" value="68" step="1" data-unit="%"></div>
       </section>
     <footer class="foot">
-      <div class="modes" role="group" aria-label="Listening mode"><button id="touchMode" type="button" aria-pressed="true">touch</button><button id="autoMode" type="button" aria-pressed="false">interval</button></div>
+      <div class="modes" role="group" aria-label="Listening mode" data-i18n-aria="modeLabel"><button id="touchMode" type="button" aria-pressed="true">touch</button><button id="autoMode" type="button" aria-pressed="false">interval</button></div>
       <div class="sound-state"><span class="statusdot" aria-hidden="true"></span><span id="playstate" role="status" aria-live="polite">sound off</span><span id="elapsed">00:00</span></div>
       <div class="foot-actions"><button id="help" class="quiet" type="button">no sound?</button><button id="focus" class="quiet" type="button" aria-pressed="false">hide interface</button></div>
     </footer>
@@ -89,7 +90,7 @@
           </div>
           <div class="session-side">
             <div class="session-time"><output id="sessionTime">03:00</output><span id="sessionState" role="status" data-i18n="ready">ready</span></div>
-            <div class="session-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sessionProgress"><span id="sessionProgressFill"></span></div>
+            <div class="session-progress" role="progressbar" aria-label="Session progress" data-i18n-aria="sessionProgress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sessionProgress"><span id="sessionProgressFill"></span></div>
             <label class="checkline" id="headphoneConsent" hidden><input type="checkbox" id="headphones"><span data-i18n="headphones">I am wearing stereo headphones</span></label>
             <div class="session-actions"><button type="button" class="action" id="sessionStart" data-i18n="beginPractice">begin practice</button><button type="button" class="textaction" id="sessionReset" data-i18n="reset">reset</button><button type="button" class="textaction" id="sleepDim" data-i18n="dimScreen" hidden>quiet view</button></div>
             <label class="duration-field" for="sessionDuration"><span data-i18n="duration">duration</span><select id="sessionDuration"><option value="3">3 min</option><option value="5">5 min</option><option value="6">6 min</option><option value="8">8 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option></select></label>
@@ -148,13 +149,13 @@
       <details class="reader-sources" id="readerSources"><summary><span id="readerSourcesLabel">sources</span></summary><ol class="reader-source-list" id="readerSourceList"></ol></details>
     </div>
   </section>
-  <div class="focus-tools" aria-label="Focus controls" hidden><button id="focusStop" type="button">end listening</button><span id="focusBreath" hidden></span><button id="focusPractices" type="button" data-i18n="indexLink">practices</button><button id="focusReturn" type="button">show interface</button></div>
+  <div class="focus-tools" aria-label="Focus controls" data-i18n-aria="focusControls" hidden><button id="focusStop" type="button">end listening</button><span id="focusBreath" hidden></span><button id="focusPractices" type="button" data-i18n="indexLink">practices</button><button id="focusReturn" type="button">show interface</button></div>
   <dialog id="soundHelp" aria-labelledby="helpTitle">
-    <button class="close-dialog" id="closeHelp" aria-label="Close sound help" type="button">close</button>
-    <h2 class="italic" id="helpTitle">listening</h2>
-    <p>Tap below to activate the bowl. Then move slowly around its edge.</p>
-    <button class="action" id="testAudio" type="button">activate sound</button>
-    <p class="help-detail">If you cannot hear it, raise your media volume and check where your phone is sending audio. You can also open this page directly in Safari or Chrome.</p>
+    <button class="close-dialog" id="closeHelp" aria-label="Close sound help" data-i18n-aria="closeHelp" data-i18n="close" type="button">close</button>
+    <h2 class="italic" id="helpTitle" data-i18n="helpTitle">listening</h2>
+    <p data-i18n="helpIntro">Tap below to activate the bowl. Then move slowly around its edge.</p>
+    <button class="action" id="testAudio" data-i18n="activateSound" type="button">activate sound</button>
+    <p class="help-detail" data-i18n="helpDetail">If you cannot hear it, raise your media volume and check where your phone is sending audio. You can also open this page directly in Safari or Chrome.</p>
     <p id="helpStatus" role="status" aria-live="polite"></p>
   </dialog>
   <noscript><p class="no-js">Enable JavaScript to play aftertone.</p></noscript>

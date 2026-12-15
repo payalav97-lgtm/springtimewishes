@@ -1,13 +1,13 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
-  const tr=(en,es=en)=>{let lang=window.AftertoneLanguage||new URLSearchParams(location.search).get('lang');if(!lang){try{lang=localStorage.getItem('stw-aftertone-language');}catch{}}return lang==='es'?es:window.AftertoneLocales?.translate(lang,en)||en;};
   const el={begin:$('begin'),strike:$('strike'),instrument:$('instrument'),art:$('bowlArt'),hint:$('gestureHint'),error:$('audioError'),state:$('playstate'),svg:$('rimVisual'),guide:$('rimGuide'),ring:$('resonanceRing'),point:$('contactPoint')};
-  if(!window.AftertoneAudio||!window.AftertoneGesture){el.error.hidden=false;el.error.textContent=tr('The instrument could not load. Please refresh this page.');return;}
+  if(!window.AftertoneAudio||!window.AftertoneGesture){el.error.hidden=false;el.error.textContent=window.AftertoneI18n.t('instrumentLoadFailed');return;}
   const G=window.AftertoneGesture;
   const tracker=new G.Tracker();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const narrow=matchMedia('(max-width:760px)');
+  const tr=key=>window.AftertoneI18n.t(key);
   let listening=false,starting=false,activation=null,generation=0,auto=false,pointer=null,keySinging=false;
   let pulseInterval=null,autoHold=false,openingHoldUntil=0;
   let shape=null,elapsedStart=0,nextHit=0,frameId=0,lastStatus='',lastCue=-Infinity,lastClock=-1;
@@ -27,21 +27,21 @@
   function showError(error){
     el.error.hidden=false;
     const sampleProblem=/sample|recording|fetch|decode|load/i.test(error?.message||'');
-    el.error.textContent=sampleProblem?tr('The bowl recording could not load. Check your connection, then tap “begin listening” to retry.'):tr('Tap “begin listening” to try again, or open this link directly in Safari or Chrome.');
-    $('helpStatus').textContent=sampleProblem?tr('The recording needs to finish loading. Try again.'):tr('Sound needs another tap to start.');
+    el.error.textContent=tr(sampleProblem?'recordingLoadFailed':'audioRetry');
+    $('helpStatus').textContent=tr(sampleProblem?'recordingNeedsLoad':'soundNeedsTap');
     if(new URLSearchParams(location.search).has('qa')){
       const diagnostics=$('qaMetrics');
       if(diagnostics)diagnostics.textContent=JSON.stringify({error:error?.message||String(error),...engine.getMetrics()},null,2);
     }
   }
-  function setStatus(text){const labels={'sound off':'sonido apagado','listening':'escuchando','resonating':'resonando','singing':'sonando','tap to resume':'toca para continuar'};const value=tr(text,labels[text]||text);if(value!==lastStatus){lastStatus=value;el.state.textContent=value;}}
+  function setStatus(text){const keys={'sound off':'soundOff','listening':'running','resonating':'resonating','singing':'singing','tap to resume':'tapToResume'};const value=keys[text]?tr(keys[text]):text;if(value!==lastStatus){lastStatus=value;el.state.textContent=value;}}
   function updateUI(){
     document.body.classList.toggle('ready',listening);
-    el.begin.textContent=starting?tr('activating sound','activando sonido'):listening?tr('end listening','terminar escucha'):tr('begin listening','comenzar escucha');
+    el.begin.textContent=starting?tr('activatingSound'):listening?tr('endListening'):tr('beginListening');
     el.begin.setAttribute('aria-busy',String(starting));
     if(!listening&&!starting)setStatus('sound off');
-    el.hint.textContent=starting?tr('Activating sound…','Activando sonido…'):!listening?tr('Begin, then circle the rim slowly.','Comienza y recorre el borde lentamente.'):auto?tr('The bowl repeats. Circle the rim to join.','El cuenco se repite. Recorre el borde para acompañarlo.'):tr('Circle the rim slowly. Let the sound gather.','Recorre el borde lentamente. Deja crecer el sonido.');
-    $('focusStop').textContent=listening?tr('end listening','terminar escucha'):tr('begin listening','comenzar escucha');
+    el.hint.textContent=starting?tr('hintStarting'):!listening?tr('hintIdle'):auto?tr('hintInterval'):tr('hintPlaying');
+    $('focusStop').textContent=listening?tr('endListening'):tr('beginListening');
     window.dispatchEvent(new CustomEvent('aftertone:state',{detail:{listening,starting,auto}}));
   }
   function ensureListening(cue=false){
@@ -166,7 +166,7 @@
   $('help').addEventListener('click',()=>{$('soundHelp').showModal();$('helpStatus').textContent='';});
   $('closeHelp').addEventListener('click',()=>$('soundHelp').close());
   $('soundHelp').addEventListener('click',event=>{if(event.target===$('soundHelp')){const r=$('soundHelp').getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)$('soundHelp').close();}});
-  $('testAudio').addEventListener('click',()=>{ensureListening(false).then(ok=>{if(ok){strike();$('helpStatus').textContent=tr('The bowl is playing. Close this window to continue.');}});});
+  $('testAudio').addEventListener('click',()=>{ensureListening(false).then(ok=>{if(ok){strike();$('helpStatus').textContent=tr('helpPlaying');}});});
   function hide(){if(document.hidden){generation++;activation=null;listening=false;starting=false;releaseGesture();releaseKeys();cancelAnimationFrame(frameId);engine.suspend();updateUI();draw(0);}}
   document.addEventListener('visibilitychange',hide);
   window.addEventListener('pagehide',()=>stop(true));

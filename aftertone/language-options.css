@@ -1,9 +1,0 @@
-/* Keep the original header; fit five locale choices on narrow screens. */
-.headnav .language{gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.headnav .language button{flex:0 0 auto;white-space:nowrap}
-@media(max-width:760px){
-  .headnav,.notes-page .headnav{flex-wrap:wrap;justify-content:flex-end;min-width:0;row-gap:0}
-  .headnav .language{gap:5px;max-width:100%;flex:0 0 auto;min-width:0}
-  .headnav .language button{min-width:18px;min-height:32px}
-}
-@media(max-width:359px){.headnav .language{gap:3px}}

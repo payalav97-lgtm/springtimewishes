@@ -6,23 +6,23 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let program=null,lang='en',opened=false,opener=null,closeTimer=0,motionSerial=0;
   const text=value=>typeof value==='string'?value:value?.[lang]||value?.en||'';
-  const copy={en:{title:'listening notes',close:'Close practice notes',sources:'sources',region:'Practice explanation'},es:{title:'notas de escucha',close:'Cerrar notas de la práctica',sources:'sources',region:'Explicación de la práctica'}};
-  for(const code of ['ja','ko','fr']){const tr=key=>window.AftertoneLocales.translate(code,key);copy[code]={title:tr('research'),close:tr('Close practice notes'),sources:tr('sources'),region:tr('Practice explanation')};}
+  const i18n=window.AftertoneI18n;
+  const t=key=>i18n.t(key,lang);
   const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
   function setPractice(next,language,options={}){
-    const changed=program?.id!==next.id;program=next;lang=window.AftertoneLocales.languages.includes(language)?language:'en';
-    $('readerKicker').textContent=copy[lang].title;
+    const changed=program?.id!==next.id;program=next;lang=i18n.valid(language)?i18n.normalize(language):'en';
+    $('readerKicker').textContent=t('research');
     $('readerTitle').textContent=text(program.name);
     $('readerPurpose').textContent=text(program.purpose);
-    $('readerMix').textContent=options.mix||`${program.settings.frequency} Hz ${window.AftertoneStrings?.[lang]?.bowl||'bowl'}`;
+    $('readerMix').textContent=options.mix||`${program.settings.frequency} Hz ${t('bowl')}`;
     let evidence=text(program.evidence);
-    if(program.id==='steady')evidence=lang==='es'?'Sigue el ritmo suave de respiración. En un estudio, seis respiraciones por minuto aumentaron la variación natural entre latidos durante el ejercicio.':window.AftertoneLocales.translate(lang,'Follow the gentle breathing pace. In one study, six breaths a minute increased natural variation between heartbeats during the exercise.');
+    if(program.id==='steady')evidence=t('steadyEvidence');
     $('readerSummary').textContent=evidence+' '+text(program.notes);
     $('readerCustom').hidden=!options.custom;
     $('readerCustom').textContent=window.AftertoneStrings?.[lang]?.customNote||'';
-    $('readerClose').setAttribute('aria-label',copy[lang].close);
-    $('readerScroll').setAttribute('aria-label',copy[lang].region);
-    $('readerSourcesLabel').textContent=copy[lang].sources;
+    $('readerClose').setAttribute('aria-label',t('closePracticeNotes'));
+    $('readerScroll').setAttribute('aria-label',t('practiceExplanation'));
+    $('readerSourcesLabel').textContent=t('sources');
     const list=$('readerSourceList');list.replaceChildren();
     for(const id of program.sourceIds){
       const source=window.AftertonePractices.sources.find(s=>s.id===id);if(!source)continue;
