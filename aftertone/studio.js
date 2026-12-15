@@ -7,9 +7,10 @@
   const engine=api.engine;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let lang='en';
-  try{if(localStorage.getItem('stw-aftertone-language')==='es')lang='es';}catch{}
+  try{const saved=localStorage.getItem('stw-aftertone-language');if(window.AftertoneLocales.languages.includes(saved))lang=saved;}catch{}
   const pageQuery=new URLSearchParams(location.search);
-  if(['en','es'].includes(pageQuery.get('lang')))lang=pageQuery.get('lang');
+  if(window.AftertoneLocales.languages.includes(pageQuery.get('lang')))lang=pageQuery.get('lang');
+  const tr=(en,es=en)=>lang==='es'?es:window.AftertoneLocales.translate(lang,en);
   const t=key=>window.AftertoneStrings?.[lang]?.[key]||window.AftertoneStrings?.en?.[key]||key;
   const local=value=>typeof value==='string'?value:value?.[lang]||value?.en||'';
   const node=(tag,text,className)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(className)n.className=className;return n;};
@@ -20,7 +21,7 @@
   let sessionNotice='';
   const MIX_KEY='stw-aftertone-mix-v1';
   function time(ms){const seconds=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;}
-  function shortEvidence(p){return p.id==='sleep'?t('beforeSleep'):p.binaural?(p.id==='alpha'?(lang==='es'?'evidencia preliminar':'preliminary evidence'):(lang==='es'?'escucha exploratoria':'exploratory listening')):p.breath?(lang==='es'?'respiración guiada':'guided breathing'):(lang==='es'?'práctica contemplativa':'contemplative practice');}
+  function shortEvidence(p){return p.id==='sleep'?t('beforeSleep'):p.binaural?(p.id==='alpha'?(tr('preliminary evidence','evidencia preliminar')):(tr('exploratory listening','escucha exploratoria'))):p.breath?(tr('guided breathing','respiración guiada')):(tr('contemplative practice','práctica contemplativa'));}
   function mixText(p){return `${p.settings.frequency} Hz ${t('bowl')}${p.binaural?` + ${p.binaural.beat} Hz ${t('binaural')}`:''}`;}
   function updateRange(id,value){const input=$(id);input.value=String(value);input.parentElement.querySelector('output').textContent=input.value+input.dataset.unit;}
   function renderRows(){
@@ -126,14 +127,21 @@
   function sessionFrame(now){const s=clock.read(now);if(!s.running)return;if(s.finished){completeSession(now);return;}const second=Math.floor(s.elapsed/1000);if(second!==lastSecond){lastSecond=second;renderSession(now);}else if(selected.breath&&!reduced.matches){const b=selected.breath,sec=(s.elapsed/1000)%(b.inhale+b.exhale),a=sec<b.inhale?sec/b.inhale:1-(sec-b.inhale)/b.exhale;$('breathDisc').style.transform=`scale(${.52+.48*a})`;}raf=requestAnimationFrame(sessionFrame);}
   $('sleepDim').addEventListener('click',()=>api.setFocus(true));
   $('focusPractices').addEventListener('click',()=>{api.setFocus(false);$('listeningIndex').scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});$('indexTitle').focus({preventScroll:true});});
+  const staticCopy=[
+    ['.return-index','return to index'],['.after-meta .small','fundamental'],['.object-label span','touch / resonance'],['#intervalControl .sr-only','Available in interval mode.'],['#closeHelp','close'],['#helpTitle','listening'],['#testAudio','activate sound'],['#soundHelp > p:not(.help-detail):not([id])','Tap below to activate the bowl. Then move slowly around its edge.'],['#soundHelp .help-detail','If you cannot hear it, raise your media volume and check where your phone is sending audio. You can also open this page directly in Safari or Chrome.']
+  ];
+  const staticAria=[...document.querySelectorAll('[aria-label]')].map(n=>[n,n.getAttribute('aria-label')]).filter(([n,key])=>window.AftertoneLocales.translations.ja[key]);
   function language(next){lang=next;window.AftertoneLanguage=lang;document.documentElement.lang=lang;
     document.querySelectorAll('[data-i18n]').forEach(n=>{n.textContent=t(n.dataset.i18n);});
-    $('languageEN').setAttribute('aria-pressed',String(lang==='en'));$('languageES').setAttribute('aria-pressed',String(lang==='es'));
-    const labels=lang==='es'?{frequency:'frecuencia',interval:'intervalo',force:'intensidad',resonance:'resonancia',space:'espacio',echo:'eco',volume:'volumen'}:{frequency:'frequency',interval:'interval',force:'intensity',resonance:'resonance',space:'space',echo:'echo',volume:'volume'};
+    for(const code of window.AftertoneLocales.languages)$('language'+code.toUpperCase()).setAttribute('aria-pressed',String(lang===code));
+    const labels={frequency:tr('frequency','frecuencia'),interval:tr('interval','intervalo'),force:tr('intensity','intensidad'),resonance:tr('resonance','resonancia'),space:tr('space','espacio'),echo:tr('echo','eco'),volume:tr('volume','volumen')};
     for(const [id,label] of Object.entries(labels)){$(id).labels[0].firstChild.textContent=label+' ';}
-    $('strike').textContent=lang==='es'?'tocar cuenco':'strike bowl';$('touchMode').textContent=lang==='es'?'tacto':'touch';$('autoMode').textContent=lang==='es'?'intervalo':'interval';$('focus').textContent=lang==='es'?'ocultar interfaz':'hide interface';$('focusReturn').textContent=lang==='es'?'mostrar interfaz':'show interface';$('help').textContent=lang==='es'?'¿sin sonido?':'no sound?';
-    document.querySelector('.subtext').textContent=lang==='es'?'Un solo cuenco metálico. Escucha el sonido mientras abandona el objeto.':'A single metallic bowl. Listen to the sound as it leaves the object.';
-    $('mixName').placeholder=lang==='es'?'mi mezcla':'my mix';$('pulsePlot').setAttribute('aria-label',t('pulseGraphLabel'));
+    $('strike').textContent=tr('strike bowl','tocar cuenco');$('touchMode').textContent=tr('touch','tacto');$('autoMode').textContent=tr('interval','intervalo');$('focus').textContent=tr('hide interface','ocultar interfaz');$('focusReturn').textContent=tr('show interface','mostrar interfaz');$('help').textContent=tr('no sound?','¿sin sonido?');
+    document.querySelector('.subtext').textContent=tr('A single metallic bowl. Listen to the sound as it leaves the object.','Un solo cuenco metálico. Escucha el sonido mientras abandona el objeto.');
+    for(const [selector,key] of staticCopy){const n=document.querySelector(selector);if(n)n.textContent=window.AftertoneLocales.translate(lang,key);}
+    const objectLabel=document.querySelector('.object-label');if(objectLabel?.firstChild)objectLabel.firstChild.textContent=window.AftertoneLocales.translate(lang,'blackened metal');
+    for(const [n,key] of staticAria)n.setAttribute('aria-label',window.AftertoneLocales.translate(lang,key));
+    $('mixName').placeholder=tr('my mix','mi mezcla');$('pulsePlot').setAttribute('aria-label',t('pulseGraphLabel'));
     renderRows();renderSelected();renderSaved();renderBio(signalMetrics);api.refresh();
     try{localStorage.setItem('stw-aftertone-language',lang);}catch{}
     pageQuery.set('lang',lang);history.replaceState(history.state,'',location.pathname+'?'+pageQuery.toString()+location.hash);
@@ -142,7 +150,7 @@
   function renderSaved(){const saved=readSaved();$('loadMix').disabled=!saved;$('clearMix').disabled=!saved;}
   function saveMix(){
     const settings={};for(const id of ['frequency','interval','force','resonance','space','echo','volume'])settings[id]=controlValue(id);
-    const saved={version:1,name:$('mixName').value.trim().slice(0,40)||(lang==='es'?'mi mezcla':'my mix'),programId:selected.id,settings,binaural:{...binauralSettings(),enabled:$('binauralEnabled').checked},minutes:controlValue('sessionDuration')};
+    const saved={version:1,name:$('mixName').value.trim().slice(0,40)||(tr('my mix','mi mezcla')),programId:selected.id,settings,binaural:{...binauralSettings(),enabled:$('binauralEnabled').checked},minutes:controlValue('sessionDuration')};
     try{localStorage.setItem(MIX_KEY,JSON.stringify(saved));$('saveStatus').textContent=t('saved');renderSaved();}catch{$('saveStatus').textContent=t('saveUnavailable');}
   }
   function loadMix(){const s=readSaved();if(!s){$('saveStatus').textContent=t('noSaved');return;}choose(data.programs.find(p=>p.id===s.programId)||data.programs[0]);applying=true;const settings={};for(const key of ['frequency','interval','force','resonance','space','echo','volume'])if(Number.isFinite(s.settings[key]))settings[key]=s.settings[key];api.setControls(settings);if(s.binaural){$('binauralEnabled').checked=Boolean(s.binaural.enabled);updateRange('carrier',s.binaural.carrier);updateRange('beat',s.binaural.beat);updateRange('binauralLevel',s.binaural.level*100);}const minutes=[3,5,6,8,10,15,20,30].includes(s.minutes)?s.minutes:selected.minutes;$('sessionDuration').value=String(minutes);clock.reset(minutes*60);$('mixName').value=s.name.slice(0,40);applying=false;custom=true;configured=true;syncBinaural();renderSelected();$('saveStatus').textContent=t('loaded');}
@@ -175,7 +183,7 @@
   for(const id of ['begin','strike','focusStop','testAudio'])$(id).addEventListener('click',()=>{audioGestureSerial++;});
   $('instrument').addEventListener('pointerdown',()=>{audioGestureSerial++;});$('instrument').addEventListener('keydown',()=>{audioGestureSerial++;});
   document.querySelectorAll('.parameters input').forEach(input=>input.addEventListener('input',()=>{if(!applying){custom=true;configured=true;renderSelected();}}));
-  $('languageEN').addEventListener('click',()=>language('en'));$('languageES').addEventListener('click',()=>language('es'));
+  for(const code of window.AftertoneLocales.languages)$('language'+code.toUpperCase()).addEventListener('click',()=>language(code));
   $('saveMix').addEventListener('click',saveMix);$('loadMix').addEventListener('click',loadMix);$('clearMix').addEventListener('click',clearMix);
   window.addEventListener('aftertone:state',event=>{if(!event.detail.listening&&!event.detail.starting&&clock.read(performance.now()).running){clock.pause(performance.now());cancelAnimationFrame(raf);sessionNotice='practicePaused';releaseAwake();renderSession();}renderBinaural();});
   window.addEventListener('aftertone:stop',()=>{if(pending){startSerial++;pending=false;sessionNotice='practicePaused';renderSession();}});

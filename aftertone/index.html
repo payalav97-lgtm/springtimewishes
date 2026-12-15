@@ -10,21 +10,24 @@
   <link rel="preload" href="assets/LTC-Metropolitan-Italic.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css?v=7-refined">
   <link rel="stylesheet" href="practice-reader.css?v=8-reader">
+  <link rel="stylesheet" href="language-options.css?v=10-locales">
   <script src="aftertone-audio.js?v=6-notes" defer></script>
   <script src="rim-gesture.js" defer></script>
   <script src="practices.js?v=6-notes" defer></script>
   <script src="biofeedback.js?v=6-notes" defer></script>
   <script src="session-clock.js?v=6-notes" defer></script>
   <script src="strings.js?v=6-notes" defer></script>
-  <script src="app.js?v=6-notes" defer></script>
-  <script src="practice-reader.js?v=8-reader" defer></script>
-  <script src="studio.js?v=9-reviewed" defer></script>
+  <script src="locales-ui.js?v=10-locales" defer></script>
+  <script src="locales-practices.js?v=10-locales" defer></script>
+  <script src="app.js?v=10-locales" defer></script>
+  <script src="practice-reader.js?v=10-locales" defer></script>
+  <script src="studio.js?v=10-locales" defer></script>
 </head>
 <body>
   <div class="page">
     <header class="header">
       <a href="https://springtimewishes.com/" aria-label="Springtime Wishes homepage"><img class="logo" src="assets/logo-light.png" alt="Springtime Wishes" width="245" height="49"></a>
-      <nav class="headnav" aria-label="Navigation"><a href="#listeningIndex" data-i18n="indexLink">practices</a><div class="language" aria-label="Language"><button id="languageEN" aria-pressed="true" lang="en">en</button><button id="languageES" aria-pressed="false" lang="es">es</button></div><a class="return-index" href="https://springtimewishes.com/">return to index</a></nav>
+      <nav class="headnav" aria-label="Navigation"><a href="#listeningIndex" data-i18n="indexLink">practices</a><div class="language" aria-label="Language"><button id="languageEN" aria-pressed="true" lang="en">en</button><button id="languageES" aria-pressed="false" lang="es">es</button><button id="languageJA" type="button" aria-pressed="false" lang="ja" aria-label="日本語" title="日本語">ja</button><button id="languageKO" type="button" aria-pressed="false" lang="ko" aria-label="한국어" title="한국어">ko</button><button id="languageFR" type="button" aria-pressed="false" lang="fr" aria-label="Français" title="Français">fr</button></div><a class="return-index" href="https://springtimewishes.com/">return to index</a></nav>
     </header>
     <nav class="practice-navigator" id="practiceNavigator" aria-labelledby="practiceNavigatorTitle" tabindex="-1">
       <div class="practice-nav-heading"><p id="practiceNavigatorTitle" data-i18n="choosePractice">choose a practice</p><a href="#listeningIndex" data-i18n="viewAllPractices">view all practices</a></div>

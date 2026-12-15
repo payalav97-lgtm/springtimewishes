@@ -7,15 +7,16 @@
   let program=null,lang='en',opened=false,opener=null,closeTimer=0,motionSerial=0;
   const text=value=>typeof value==='string'?value:value?.[lang]||value?.en||'';
   const copy={en:{title:'listening notes',close:'Close practice notes',sources:'sources',region:'Practice explanation'},es:{title:'notas de escucha',close:'Cerrar notas de la práctica',sources:'sources',region:'Explicación de la práctica'}};
+  for(const code of ['ja','ko','fr']){const tr=key=>window.AftertoneLocales.translate(code,key);copy[code]={title:tr('research'),close:tr('Close practice notes'),sources:tr('sources'),region:tr('Practice explanation')};}
   const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
   function setPractice(next,language,options={}){
-    const changed=program?.id!==next.id;program=next;lang=language==='es'?'es':'en';
+    const changed=program?.id!==next.id;program=next;lang=window.AftertoneLocales.languages.includes(language)?language:'en';
     $('readerKicker').textContent=copy[lang].title;
     $('readerTitle').textContent=text(program.name);
     $('readerPurpose').textContent=text(program.purpose);
-    $('readerMix').textContent=options.mix||`${program.settings.frequency} Hz ${lang==='es'?'cuenco':'bowl'}`;
+    $('readerMix').textContent=options.mix||`${program.settings.frequency} Hz ${window.AftertoneStrings?.[lang]?.bowl||'bowl'}`;
     let evidence=text(program.evidence);
-    if(program.id==='steady')evidence=lang==='es'?'Sigue el ritmo suave de respiración. En un estudio, seis respiraciones por minuto aumentaron la variación natural entre latidos durante el ejercicio.':'Follow the gentle breathing pace. In one study, six breaths a minute increased natural variation between heartbeats during the exercise.';
+    if(program.id==='steady')evidence=lang==='es'?'Sigue el ritmo suave de respiración. En un estudio, seis respiraciones por minuto aumentaron la variación natural entre latidos durante el ejercicio.':window.AftertoneLocales.translate(lang,'Follow the gentle breathing pace. In one study, six breaths a minute increased natural variation between heartbeats during the exercise.');
     $('readerSummary').textContent=evidence+' '+text(program.notes);
     $('readerCustom').hidden=!options.custom;
     $('readerCustom').textContent=window.AftertoneStrings?.[lang]?.customNote||'';
