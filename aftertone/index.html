@@ -8,15 +8,15 @@
   <title>Springtime Wishes — aftertone</title>
   <link rel="preload" href="assets/AktivGrotesk-Light.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/LTC-Metropolitan-Italic.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5-practices">
-  <script src="aftertone-audio.js?v=5-practices" defer></script>
+  <link rel="stylesheet" href="style.css?v=6-notes">
+  <script src="aftertone-audio.js?v=6-notes" defer></script>
   <script src="rim-gesture.js" defer></script>
-  <script src="practices.js?v=5-practices" defer></script>
-  <script src="biofeedback.js?v=5-practices" defer></script>
-  <script src="session-clock.js?v=5-practices" defer></script>
-  <script src="strings.js?v=5-practices" defer></script>
-  <script src="app.js?v=5-practices" defer></script>
-  <script src="studio.js?v=5-practices" defer></script>
+  <script src="practices.js?v=6-notes" defer></script>
+  <script src="biofeedback.js?v=6-notes" defer></script>
+  <script src="session-clock.js?v=6-notes" defer></script>
+  <script src="strings.js?v=6-notes" defer></script>
+  <script src="app.js?v=6-notes" defer></script>
+  <script src="studio.js?v=6-notes" defer></script>
 </head>
 <body>
   <div class="page">
@@ -80,7 +80,7 @@
             <p class="practice-instruction" id="practiceInstruction"></p>
             <div class="practice-tags"><span id="selectedMix"></span><span id="selectedEvidence"></span></div>
             <p class="opening-description" id="openingDescription"></p>
-            <div class="practice-note"><h4 data-i18n="practiceNotes">about this practice</h4><p id="selectedNotes"></p><a id="selectedSources" href="#sourcesPanel" data-i18n="sources">sources</a></div>
+            <div class="practice-note"><a id="selectedSources" href="notes/#return" data-i18n="practiceNotes">about this practice</a></div>
           </div>
           <div class="session-side">
             <div class="session-time"><output id="sessionTime">03:00</output><span id="sessionState" role="status" data-i18n="ready">ready</span></div>
@@ -126,7 +126,7 @@
             </div>
           </details>
         </div>
-        <details class="research-panel" id="researchPanel"><summary data-i18n="research">research & practice notes</summary><div class="research-intro"><p data-i18n="researchIntro">These are contemporary listening practices. Session lengths and bowl mixtures are Springtime Wishes compositions, not tested medical protocols.</p><p data-i18n="researchDistinction">Bowl pitch is audible sound. Binaural Hz is the difference between two ear channels. Six breaths per minute describes a breathing rhythm, not a healing tone.</p><p data-i18n="listenComfortably">Listen at a comfortable level. Stop if the sound or breathing feels uncomfortable. These practices are not a treatment for a medical condition.</p></div><div id="researchNotes" class="research-sources"></div><details class="source-directory" id="sourcesPanel"><summary data-i18n="sources">sources</summary><p class="small-note" data-i18n="sourcesIntro">Original studies and practice references.</p><ol id="researchSources" class="source-list"></ol></details></details>
+        <section class="research-panel research-bridge" aria-labelledby="notesPageLink"><a class="research-link" id="notesPageLink" href="notes/" data-i18n="research">listening notes</a><p data-i18n="notesPreview">A brief guide to the practices and the research behind them.</p></section>
       </section>
     </main>
   </div>

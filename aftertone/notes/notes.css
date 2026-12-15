@@ -1,0 +1,47 @@
+.notes-page .page{max-width:1440px;padding-top:0;overflow:visible}
+.notes-page .header{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:27px}
+.notes-page main{display:block}
+.notes-intro{padding:76px 0 48px;max-width:1050px;scroll-margin-top:120px}
+.notes-intro h1{font-size:clamp(64px,7.8vw,108px);font-weight:400;letter-spacing:-.055em;line-height:.96;margin:20px 0 25px}
+.notes-lead{font-size:19px;line-height:1.65;max-width:580px;color:var(--muted);margin:0}
+.notes-index{display:flex;align-items:center;flex-wrap:wrap;gap:2px 26px;margin:33px 0 0}
+.notes-index a{display:inline-flex;align-items:center;min-height:44px;font-size:23px;color:var(--muted)}
+.notes-index a:hover,.notes-index a[aria-current=true]{color:var(--fg);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.note-practice,.notes-bio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px 9%;border-top:1px solid var(--rule);padding:43px 0 46px;scroll-margin-top:120px}
+.note-heading h2{font-size:55px;font-weight:400;letter-spacing:-.035em;line-height:1.05;margin:0 0 17px}
+.note-purpose{font-size:18px;line-height:1.5;margin:0 0 18px;max-width:350px}
+.note-meta{font-size:13px;line-height:1.75;color:var(--muted);font-variant-numeric:tabular-nums;margin:0}
+.note-body{padding-top:5px;max-width:620px}
+.note-body>p{font-size:16px;line-height:1.8;color:var(--muted);margin:0 0 18px}
+.note-actions{display:flex;gap:12px 25px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.note-actions>a,.note-references a{display:inline-flex;align-items:center;min-height:40px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.note-references{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin:0}
+.note-references a{min-width:24px;justify-content:center}
+.notes-bio{padding-top:44px;padding-bottom:36px}
+.notes-bio h2{font-size:39px;font-weight:400;letter-spacing:-.025em;line-height:1.15;margin:0}
+.notes-bio .note-references a{justify-content:flex-start}
+.notes-sources{padding-top:66px;border-top:1px solid var(--rule);scroll-margin-top:120px}
+.sources-heading{display:flex;justify-content:space-between;gap:32px;align-items:baseline}
+.sources-heading h2{font-size:64px;letter-spacing:-.04em;line-height:1;margin:0}
+.sources-heading p{font-size:14px;color:var(--muted);line-height:1.7;margin:0;max-width:370px}
+.notes-scope{font-size:14px;line-height:1.75;color:var(--muted);max-width:660px;margin:26px 0 36px}
+.notes-source-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 50px;counter-reset:source}
+.notes-source-list li{position:relative;border-top:1px solid var(--rule);padding:22px 0 22px 32px;scroll-margin-top:120px;counter-increment:source;min-width:0}
+.notes-source-list li:before{content:counter(source);position:absolute;left:0;top:25px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.notes-source-list li:target{background:#ffffff05}
+.notes-source-list a{font-size:14px;line-height:1.8;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.notes-source-list p{font-size:13px;line-height:1.75;color:var(--muted);margin:9px 0 0;max-width:510px}
+.notes-footer{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--rule);padding:28px 0 16px;margin-top:40px;font-size:14px;color:var(--muted)}
+.notes-footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+  .notes-page .header{padding-top:18px}.notes-page .headnav{gap:14px}.notes-page .headnav>a{font-size:13px}
+  .notes-intro{padding:45px 0 28px;scroll-margin-top:92px}.notes-intro h1{font-size:65px;margin:19px 0 22px;max-width:340px}.notes-lead{font-size:17px;max-width:360px}
+  .notes-index{gap:0 22px;margin-top:24px}.notes-index a{font-size:23px}
+  .note-practice,.notes-bio{grid-template-columns:1fr;gap:22px;padding:29px 0 31px;scroll-margin-top:94px}
+  .note-heading h2{font-size:45px;margin-bottom:14px}.note-purpose{font-size:17px;margin-bottom:13px;max-width:100%}.note-meta{font-size:13px}
+  .note-body{padding-top:0}.note-body>p{font-size:16px;line-height:1.75;margin-bottom:15px}.note-actions{gap:6px 18px}
+  .notes-bio h2{font-size:36px}.notes-sources{padding-top:42px;scroll-margin-top:94px}.sources-heading{display:block}.sources-heading h2{font-size:55px}.sources-heading p{margin-top:17px}
+  .notes-scope{margin:23px 0 27px;font-size:14px}.notes-source-list{grid-template-columns:1fr}.notes-source-list li{scroll-margin-top:94px;padding-top:19px;padding-bottom:19px}.notes-source-list li:before{top:22px}
+  .notes-footer{gap:14px;flex-wrap:wrap;font-size:13px;margin-top:26px;padding-top:20px}
+}
+@media(max-width:359px){.notes-page .logo{width:146px}.notes-page .headnav{gap:10px}.notes-intro h1{font-size:58px}.notes-index{gap:0 20px}}

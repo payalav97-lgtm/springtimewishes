@@ -29,6 +29,8 @@
 .practice-note h4{font-size:14px;font-weight:300;color:var(--fg);margin:0 0 10px}
 .practice-note p{font-size:14px;line-height:1.75;margin:0 0 8px}
 .practice-note>a{display:inline-flex;align-items:center;min-height:36px;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.research-link{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;font-size:18px;text-decoration:underline;text-underline-offset:5px}
+.research-bridge p{max-width:520px;font-size:14px;line-height:1.7;color:var(--muted);margin:4px 0 22px}
 .research-practice{font-size:30px;line-height:1.2;font-weight:400;color:var(--fg);margin:0 0 12px}
 .source-directory{border-top:1px solid var(--rule);margin-top:32px;scroll-margin-top:25px}
 .source-directory>summary{padding:17px 0;font-size:15px}

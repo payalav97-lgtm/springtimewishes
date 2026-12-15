@@ -8,6 +8,8 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let lang='en';
   try{if(localStorage.getItem('stw-aftertone-language')==='es')lang='es';}catch{}
+  const pageQuery=new URLSearchParams(location.search);
+  if(['en','es'].includes(pageQuery.get('lang')))lang=pageQuery.get('lang');
   const t=key=>window.AftertoneStrings?.[lang]?.[key]||window.AftertoneStrings?.en?.[key]||key;
   const local=value=>typeof value==='string'?value:value?.[lang]||value?.en||'';
   const node=(tag,text,className)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(className)n.className=className;return n;};
@@ -21,7 +23,6 @@
   function shortEvidence(p){return p.id==='sleep'?t('beforeSleep'):p.binaural?(p.id==='alpha'?(lang==='es'?'evidencia preliminar':'preliminary evidence'):(lang==='es'?'escucha exploratoria':'exploratory listening')):p.breath?(lang==='es'?'respiración guiada':'guided breathing'):(lang==='es'?'práctica contemplativa':'contemplative practice');}
   function mixText(p){return `${p.settings.frequency} Hz ${t('bowl')}${p.binaural?` + ${p.binaural.beat} Hz ${t('binaural')}`:''}`;}
   function updateRange(id,value){const input=$(id);input.value=String(value);input.parentElement.querySelector('output').textContent=input.value+input.dataset.unit;}
-  function createSourceLink(source){const a=node('a',source.title);a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';return a;}
   function renderRows(){
     const body=$('practiceRows');body.replaceChildren();
     const shortcuts=$('practiceShortcuts');shortcuts.replaceChildren();
@@ -45,7 +46,8 @@
     $('practiceInstruction').textContent=local(selected.instruction);
     $('selectedMix').textContent=custom?`${controlValue('frequency')} Hz ${t('bowl')}`:mixText(selected);
     $('selectedEvidence').textContent=custom?t('customized'):shortEvidence(selected);
-    $('selectedNotes').textContent=local(selected.evidence)+' '+local(selected.notes)+(custom?' '+t('customNote'):'');
+    $('selectedSources').href=`notes/?lang=${lang}#${selected.id}`;
+    $('notesPageLink').href=`notes/?lang=${lang}`;
     $('openingDescription').textContent=local(selected.arrival);
     $('sleepDim').hidden=selected.id!=='sleep';
     $('breathGuide').hidden=!selected.breath;
@@ -121,15 +123,6 @@
     }else $('focusBreath').hidden=true;
   }
   function sessionFrame(now){const s=clock.read(now);if(!s.running)return;if(s.finished){completeSession(now);return;}const second=Math.floor(s.elapsed/1000);if(second!==lastSecond){lastSecond=second;renderSession(now);}else if(selected.breath&&!reduced.matches){const b=selected.breath,sec=(s.elapsed/1000)%(b.inhale+b.exhale),a=sec<b.inhale?sec/b.inhale:1-(sec-b.inhale)/b.exhale;$('breathDisc').style.transform=`scale(${.52+.48*a})`;}raf=requestAnimationFrame(sessionFrame);}
-  function renderResearch(){
-    const notes=$('researchNotes');notes.replaceChildren();
-    for(const p of data.programs){const article=node('article',null,'research-item');article.append(node('h4',local(p.name),'research-practice italic'),node('p',local(p.evidence)+' '+local(p.notes)));notes.append(article);}
-    const target=$('researchSources');target.replaceChildren();
-    for(const source of data.sources){const article=node('li',null,'source-entry');article.dataset.source=source.id;article.append(createSourceLink(source));target.append(article);}
-    const technical=[{url:'https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/HRS_v1.0/out/en/index-en.html',title:'Bluetooth SIG — Heart Rate Service'},{url:'https://developer.chrome.com/docs/capabilities/bluetooth',title:'Chrome — Web Bluetooth'}];
-    for(const source of technical){const article=node('li',null,'source-entry');article.append(createSourceLink(source));target.append(article);}
-  }
-  $('selectedSources').addEventListener('click',event=>{event.preventDefault();$('researchPanel').open=true;$('sourcesPanel').open=true;document.querySelectorAll('.source-entry').forEach(n=>n.classList.toggle('related',selected.sourceIds.includes(n.dataset.source)));$('sourcesPanel').scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});$('sourcesPanel').querySelector('summary').focus({preventScroll:true});});
   $('sleepDim').addEventListener('click',()=>api.setFocus(true));
   $('focusPractices').addEventListener('click',()=>{api.setFocus(false);$('listeningIndex').scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});$('indexTitle').focus({preventScroll:true});});
   function language(next){lang=next;window.AftertoneLanguage=lang;document.documentElement.lang=lang;
@@ -140,7 +133,7 @@
     $('strike').textContent=lang==='es'?'tocar cuenco':'strike bowl';$('touchMode').textContent=lang==='es'?'tacto':'touch';$('autoMode').textContent=lang==='es'?'intervalo':'interval';$('focus').textContent=lang==='es'?'ocultar interfaz':'hide interface';$('focusReturn').textContent=lang==='es'?'mostrar interfaz':'show interface';$('help').textContent=lang==='es'?'¿sin sonido?':'no sound?';
     document.querySelector('.subtext').textContent=lang==='es'?'Un solo cuenco metálico. Escucha el sonido mientras abandona el objeto.':'A single metallic bowl. Listen to the sound as it leaves the object.';
     $('mixName').placeholder=lang==='es'?'mi mezcla':'my mix';$('pulsePlot').setAttribute('aria-label',t('pulseGraphLabel'));
-    renderRows();renderSelected();renderResearch();renderSaved();renderBio(signalMetrics);api.refresh();
+    renderRows();renderSelected();renderSaved();renderBio(signalMetrics);api.refresh();
     try{localStorage.setItem('stw-aftertone-language',lang);}catch{}
   }
   function readSaved(){try{const raw=localStorage.getItem(MIX_KEY);if(!raw||raw.length>12000)return null;const s=JSON.parse(raw);return s.version===1&&s.settings&&typeof s.name==='string'?s:null;}catch{return null;}}
@@ -187,4 +180,6 @@
   window.addEventListener('pagehide',()=>{bio?.disconnect();releaseAwake();});
   setInterval(()=>{if(bio&&!document.hidden)renderBio(bio.getMetrics());},750);
   language(lang);
+  const linkedPractice=data.programs.find(p=>p.id===pageQuery.get('practice'));
+  if(linkedPractice){choose(linkedPractice);if(location.hash==='#practicePlayer')requestAnimationFrame(()=>$('practicePlayer').scrollIntoView({block:'start'}));}
 })();
