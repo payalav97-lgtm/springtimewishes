@@ -44,7 +44,7 @@
     $('selectedTitle').textContent=local(selected.name);
     $('selectedKicker').textContent=custom?t('customized'):t('yourPractice');
     $('practiceInstruction').textContent=local(selected.instruction);
-    $('selectedMix').textContent=custom?`${controlValue('frequency')} Hz ${t('bowl')}`:mixText(selected);
+    $('selectedMix').textContent=custom?`${controlValue('frequency')} Hz ${t('bowl')}${$('binauralEnabled').checked?` + ${controlValue('beat')} Hz ${t('binaural')}`:''}`:mixText(selected);
     $('selectedEvidence').textContent=custom?t('customized'):shortEvidence(selected);
     $('selectedSources').href=`notes/?lang=${lang}#${selected.id}`;
     $('notesPageLink').href=`notes/?lang=${lang}`;
@@ -136,6 +136,7 @@
     $('mixName').placeholder=lang==='es'?'mi mezcla':'my mix';$('pulsePlot').setAttribute('aria-label',t('pulseGraphLabel'));
     renderRows();renderSelected();renderSaved();renderBio(signalMetrics);api.refresh();
     try{localStorage.setItem('stw-aftertone-language',lang);}catch{}
+    pageQuery.set('lang',lang);history.replaceState(history.state,'',location.pathname+'?'+pageQuery.toString()+location.hash);
   }
   function readSaved(){try{const raw=localStorage.getItem(MIX_KEY);if(!raw||raw.length>12000)return null;const s=JSON.parse(raw);return s.version===1&&s.settings&&typeof s.name==='string'?s:null;}catch{return null;}}
   function renderSaved(){const saved=readSaved();$('loadMix').disabled=!saved;$('clearMix').disabled=!saved;}
