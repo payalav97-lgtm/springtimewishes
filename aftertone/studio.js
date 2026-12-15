@@ -49,6 +49,7 @@
     $('selectedSources').href=`notes/?lang=${lang}#${selected.id}`;
     $('notesPageLink').href=`notes/?lang=${lang}`;
     $('openingDescription').textContent=local(selected.arrival);
+    window.AftertoneReader?.setPractice(selected,lang,{mix:$('selectedMix').textContent,custom});
     $('sleepDim').hidden=selected.id!=='sleep';
     $('breathGuide').hidden=!selected.breath;
     $('focusBreath').hidden=!selected.breath||!clock.read(performance.now()).running;
@@ -93,7 +94,7 @@
     syncBinaural();api.setMode(true);
     // This invocation reaches AudioContext.resume synchronously in the click.
     const activation=api.start(false);
-    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}api.playOpening(fresh?selected.opening:{duration:6,cues:[{type:'swell',at:0,level:.55,attack:1.5,hold:1,release:3.5,softness:.6}]});clock.start(performance.now());lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);}
+    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}api.playOpening(fresh?selected.opening:{duration:6,cues:[{type:'swell',at:0,level:.55,attack:1.5,hold:1,release:3.5,softness:.6}]});clock.start(performance.now());lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);if(fresh)window.AftertoneReader?.open({trigger:$('sessionStart')});}
     catch{sessionNotice='sessionAudioFailed';}
     finally{if(ticket===startSerial){pending=false;renderSession();renderBinaural();}}
   }
@@ -164,6 +165,8 @@
   $('disconnectSensor').addEventListener('click',()=>{bio?.disconnect();$('bioMessage').textContent=t('sensorDisconnected');renderBio(bio?.getMetrics());});
   $('pulseLink').addEventListener('change',()=>{if($('pulseLink').checked){const m=bio?.getMetrics();if(!m?.connected){$('pulseLink').checked=false;$('bioMessage').textContent=t('pulseConnectToLink');return;}api.setMode(true);renderBio(m);}else{api.setPulsePace(null);api.holdAutomatic(false);$('bioMessage').textContent=t('pulseUnlinked');}});
   $('sessionStart').addEventListener('click',startSession);$('sessionReset').addEventListener('click',resetSession);$('sessionDuration').addEventListener('change',()=>{clock.reset(controlValue('sessionDuration')*60);sessionNotice='';renderSession();});
+  $('selectedSources').addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!window.AftertoneReader)return;event.preventDefault();window.AftertoneReader.open({trigger:event.currentTarget,focus:true});});
+  $('notesPageLink').addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!window.AftertoneReader||!api.getState().listening)return;event.preventDefault();window.AftertoneReader.open({trigger:event.currentTarget,focus:true});});
   for(const id of ['carrier','beat','binauralLevel'])$(id).addEventListener('input',()=>{updateRange(id,controlValue(id));custom=true;configured=true;syncBinaural();renderSelected();});
   $('binauralEnabled').addEventListener('change',()=>{custom=true;configured=true;syncBinaural();renderSelected();});
   $('headphones').addEventListener('change',()=>{syncBinaural();if(!$('headphones').checked&&$('binauralEnabled').checked&&clock.read(performance.now()).running)pauseSession();renderSession();renderBinaural();});

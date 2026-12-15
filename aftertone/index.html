@@ -9,6 +9,7 @@
   <link rel="preload" href="assets/AktivGrotesk-Light.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="assets/LTC-Metropolitan-Italic.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css?v=7-refined">
+  <link rel="stylesheet" href="practice-reader.css?v=8-reader">
   <script src="aftertone-audio.js?v=6-notes" defer></script>
   <script src="rim-gesture.js" defer></script>
   <script src="practices.js?v=6-notes" defer></script>
@@ -16,7 +17,8 @@
   <script src="session-clock.js?v=6-notes" defer></script>
   <script src="strings.js?v=6-notes" defer></script>
   <script src="app.js?v=6-notes" defer></script>
-  <script src="studio.js?v=6-notes" defer></script>
+  <script src="practice-reader.js?v=8-reader" defer></script>
+  <script src="studio.js?v=8-reader" defer></script>
 </head>
 <body>
   <div class="page">
@@ -80,7 +82,7 @@
             <p class="practice-instruction" id="practiceInstruction"></p>
             <div class="practice-tags"><span id="selectedMix"></span><span id="selectedEvidence"></span></div>
             <p class="opening-description" id="openingDescription"></p>
-            <div class="practice-note"><a id="selectedSources" href="notes/#return" data-i18n="practiceNotes">about this practice</a></div>
+            <div class="practice-note"><a id="selectedSources" href="notes/#return" data-i18n="practiceNotes" aria-controls="practiceReader" aria-haspopup="dialog" aria-expanded="false">about this practice</a></div>
           </div>
           <div class="session-side">
             <div class="session-time"><output id="sessionTime">03:00</output><span id="sessionState" role="status" data-i18n="ready">ready</span></div>
@@ -130,6 +132,19 @@
       </section>
     </main>
   </div>
+  <section class="practice-reader" id="practiceReader" role="dialog" aria-modal="false" aria-labelledby="readerTitle" tabindex="-1" hidden>
+    <header class="reader-header">
+      <div><p class="reader-kicker" id="readerKicker">listening notes</p><h2 class="italic" id="readerTitle"></h2></div>
+      <button class="reader-close" id="readerClose" type="button" aria-label="Close practice notes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg></button>
+    </header>
+    <div class="reader-scroll" id="readerScroll" tabindex="0" role="region" aria-label="Practice explanation">
+      <p class="reader-purpose" id="readerPurpose"></p>
+      <p class="reader-mix" id="readerMix"></p>
+      <p class="reader-summary" id="readerSummary"></p>
+      <p class="reader-custom" id="readerCustom" hidden></p>
+      <details class="reader-sources" id="readerSources"><summary><span id="readerSourcesLabel">sources</span></summary><ol class="reader-source-list" id="readerSourceList"></ol></details>
+    </div>
+  </section>
   <div class="focus-tools" aria-label="Focus controls" hidden><button id="focusStop" type="button">end listening</button><span id="focusBreath" hidden></span><button id="focusPractices" type="button" data-i18n="indexLink">practices</button><button id="focusReturn" type="button">show interface</button></div>
   <dialog id="soundHelp" aria-labelledby="helpTitle">
     <button class="close-dialog" id="closeHelp" aria-label="Close sound help" type="button">close</button>
