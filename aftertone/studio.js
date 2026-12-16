@@ -14,7 +14,7 @@
   const node=(tag,text,className)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(className)n.className=className;return n;};
   const controlValue=id=>Number($(id).value);
   const clock=new AftertoneSessionClock(180);
-  let selected=data.programs[0],configured=false,custom=false,pending=false,startSerial=0,raf=0,lastSecond=-1,wakeLock=null,wakeSerial=0,audioGestureSerial=0;
+  let selected=data.programs[0],configured=false,custom=false,pending=false,startSerial=0,raf=0,lastSecond=-1,wakeLock=null,wakeSerial=0,audioGestureSerial=0,endTimer=0;
   let applying=false,channelTesting=false,bio=null,pulseHistory=[],lastPulseStamp=null,signalMetrics=null;
   let sessionNotice='';
   const MIX_KEY='stw-aftertone-mix-v1';
@@ -51,7 +51,7 @@
     window.AftertoneReader?.setPractice(selected,lang,{mix:$('selectedMix').textContent,custom});
     $('sleepDim').hidden=selected.id!=='sleep';
     $('breathGuide').hidden=!selected.breath;
-    $('focusBreath').hidden=!selected.breath||!clock.read(performance.now()).running;
+    $('focusBreath').hidden=!selected.breath||!clock.read(Date.now()).running;
     renderSession();renderBinaural();
   }
   function applyProgram(p){
@@ -63,7 +63,7 @@
     api.setMode(false);applying=false;configured=true;custom=false;syncBinaural();
   }
   function choose(p,scroll=false){
-    startSerial++;pending=false;clock.pause(performance.now());cancelAnimationFrame(raf);api.stop();releaseAwake();
+    clearSessionEnd();startSerial++;pending=false;clock.pause(Date.now());cancelAnimationFrame(raf);api.stop();releaseAwake();
     selected=p;applyProgram(p);sessionNotice='';lastSecond=-1;renderRows();renderSelected();
     if(scroll){$('practicePlayer').scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});$('practicePlayer').focus({preventScroll:true});}
   }
@@ -77,30 +77,32 @@
     $('headphoneConsent').hidden=!enabled;
     $('channelTest').disabled=!confirmed||channelTesting;
     const blocked=enabled&&!confirmed;
-    $('sessionStart').disabled=pending||(blocked&&!clock.read(performance.now()).running);
+    $('sessionStart').disabled=pending||(blocked&&!clock.read(Date.now()).running);
     if(blocked&&!clock.completed)$('sessionMessage').textContent=t('headphonesRequired');
   }
-  async function keepAwake(){const ticket=++wakeSerial;try{if(navigator.wakeLock&&!document.hidden){const lock=await navigator.wakeLock.request('screen');if(ticket===wakeSerial&&clock.read(performance.now()).running&&!document.hidden)wakeLock=lock;else lock.release().catch(()=>{});}}catch{}}
+  async function keepAwake(){const ticket=++wakeSerial;try{if(navigator.wakeLock&&!document.hidden){const lock=await navigator.wakeLock.request('screen');if(ticket===wakeSerial&&clock.read(Date.now()).running&&!document.hidden)wakeLock=lock;else lock.release().catch(()=>{});}}catch{}}
   function releaseAwake(){wakeSerial++;const lock=wakeLock;wakeLock=null;if(lock)lock.release().catch(()=>{});}
   async function startSession(){
     if(pending)return;
-    const now=performance.now();if(clock.read(now).running){pauseSession();return;}
+    const now=Date.now();if(clock.read(now).running){pauseSession();return;}
     if(!configured){const minutes=controlValue('sessionDuration');applyProgram(selected);$('sessionDuration').value=String(minutes);clock.reset(minutes*60);}
     if($('binauralEnabled').checked&&!$('headphones').checked){$('mixPanel').open=true;sessionNotice='headphonesRequired';renderSession();renderBinaural();return;}
     if(clock.completed)clock.reset(controlValue('sessionDuration')*60);
-    const fresh=clock.read(performance.now()).elapsed===0;
+    const fresh=clock.read(Date.now()).elapsed===0;
     const ticket=++startSerial;pending=true;sessionNotice='';renderSession();
     syncBinaural();api.setMode(true);
     // This invocation reaches AudioContext.resume synchronously in the click.
     const activation=api.start(false);
-    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}api.playOpening(fresh?selected.opening:{duration:6,cues:[{type:'swell',at:0,level:.55,attack:1.5,hold:1,release:3.5,softness:.6}]});clock.start(performance.now());lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);if(fresh)window.AftertoneReader?.open({trigger:$('sessionStart')});}
+    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}api.playOpening(fresh?selected.opening:{duration:6,cues:[{type:'swell',at:0,level:.55,attack:1.5,hold:1,release:3.5,softness:.6}]});clock.start(Date.now());const remaining=clock.read(Date.now()).remaining;api.setSessionRemaining(remaining);armSessionEnd(remaining);lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);if(fresh)window.AftertoneReader?.open({trigger:$('sessionStart')});}
     catch{sessionNotice='sessionAudioFailed';}
     finally{if(ticket===startSerial){pending=false;renderSession();renderBinaural();}}
   }
-  function pauseSession(){startSerial++;pending=false;clock.pause(performance.now());cancelAnimationFrame(raf);sessionNotice='practicePaused';api.stop();releaseAwake();renderSession();}
-  function resetSession(){startSerial++;pending=false;clock.reset(controlValue('sessionDuration')*60);cancelAnimationFrame(raf);sessionNotice='';api.stop();releaseAwake();renderSession();}
-  function completeSession(now){clock.pause(now);clock.completed=true;cancelAnimationFrame(raf);sessionNotice='practiceEnded';api.stop({fadeSeconds:2});releaseAwake();renderSession();}
-  function renderSession(now=performance.now()){
+  function clearSessionEnd(){clearTimeout(endTimer);endTimer=0;}
+  function armSessionEnd(remaining){clearSessionEnd();endTimer=setTimeout(()=>{const now=Date.now(),s=clock.read(now);if(!s.running)return;if(s.finished)completeSession(now);else armSessionEnd(s.remaining);},Math.max(1,remaining));}
+  function pauseSession(){clearSessionEnd();startSerial++;pending=false;clock.pause(Date.now());cancelAnimationFrame(raf);sessionNotice='practicePaused';api.stop();releaseAwake();renderSession();}
+  function resetSession(){clearSessionEnd();startSerial++;pending=false;clock.reset(controlValue('sessionDuration')*60);cancelAnimationFrame(raf);sessionNotice='';api.stop();releaseAwake();renderSession();}
+  function completeSession(now){clearSessionEnd();clock.pause(now);clock.completed=true;cancelAnimationFrame(raf);sessionNotice='practiceEnded';api.stop({fadeSeconds:2});releaseAwake();renderSession();}
+  function renderSession(now=Date.now()){
     const s=clock.read(now);$('sessionTime').textContent=time(s.remaining);
     $('sessionState').textContent=t(clock.completed?'complete':s.running?'running':s.elapsed>0?'paused':'ready');
     $('sessionStart').textContent=t(s.running?'pausePractice':clock.completed?'again':s.elapsed>0?'resumePractice':'beginPractice');
@@ -122,7 +124,7 @@
       $('focusBreath').hidden=!s.running;$('focusBreath').textContent=`${t(phase)} · ${Math.max(1,Math.ceil(left))}`;
     }else $('focusBreath').hidden=true;
   }
-  function sessionFrame(now){const s=clock.read(now);if(!s.running)return;if(s.finished){completeSession(now);return;}const second=Math.floor(s.elapsed/1000);if(second!==lastSecond){lastSecond=second;renderSession(now);}else if(selected.breath&&!reduced.matches){const b=selected.breath,sec=(s.elapsed/1000)%(b.inhale+b.exhale),a=sec<b.inhale?sec/b.inhale:1-(sec-b.inhale)/b.exhale;$('breathDisc').style.transform=`scale(${.52+.48*a})`;}raf=requestAnimationFrame(sessionFrame);}
+  function sessionFrame(){const now=Date.now(),s=clock.read(now);if(!s.running)return;if(s.finished){completeSession(now);return;}const second=Math.floor(s.elapsed/1000);if(second!==lastSecond){lastSecond=second;renderSession(now);}else if(selected.breath&&!reduced.matches){const b=selected.breath,sec=(s.elapsed/1000)%(b.inhale+b.exhale),a=sec<b.inhale?sec/b.inhale:1-(sec-b.inhale)/b.exhale;$('breathDisc').style.transform=`scale(${.52+.48*a})`;}raf=requestAnimationFrame(sessionFrame);}
   $('sleepDim').addEventListener('click',()=>api.setFocus(true));
   $('focusPractices').addEventListener('click',()=>{api.setFocus(false);$('listeningIndex').scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});$('indexTitle').focus({preventScroll:true});});
   function language(next){lang=i18n.valid(next)?i18n.normalize(next):'en';i18n.apply(lang);
@@ -168,18 +170,21 @@
   $('notesPageLink').addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!window.AftertoneReader||!api.getState().listening)return;event.preventDefault();window.AftertoneReader.open({trigger:event.currentTarget,focus:true});});
   for(const id of ['carrier','beat','binauralLevel'])$(id).addEventListener('input',()=>{updateRange(id,controlValue(id));custom=true;configured=true;syncBinaural();renderSelected();});
   $('binauralEnabled').addEventListener('change',()=>{custom=true;configured=true;syncBinaural();renderSelected();});
-  $('headphones').addEventListener('change',()=>{syncBinaural();if(!$('headphones').checked&&$('binauralEnabled').checked&&clock.read(performance.now()).running)pauseSession();renderSession();renderBinaural();});
-  $('channelTest').addEventListener('click',()=>{if(channelTesting||!$('headphones').checked)return;const alreadyListening=api.getState().listening,sessionTicket=startSerial,gestureTicket=audioGestureSerial;channelTesting=true;$('channelStatus').textContent=t('channelTesting');renderBinaural();const unlocked=api.start(false);Promise.resolve(unlocked).then(ok=>ok?engine.testChannels():false).then(ok=>{$('channelStatus').textContent=t(ok?'channelDone':'channelFailed');}).catch(()=>{$('channelStatus').textContent=t('channelFailed');}).finally(()=>{channelTesting=false;if(!alreadyListening&&sessionTicket===startSerial&&gestureTicket===audioGestureSerial&&!clock.read(performance.now()).running)api.stop();renderBinaural();});});
+  $('headphones').addEventListener('change',()=>{syncBinaural();if(!$('headphones').checked&&$('binauralEnabled').checked&&clock.read(Date.now()).running)pauseSession();renderSession();renderBinaural();});
+  $('channelTest').addEventListener('click',()=>{if(channelTesting||!$('headphones').checked)return;const alreadyListening=api.getState().listening,sessionTicket=startSerial,gestureTicket=audioGestureSerial;channelTesting=true;$('channelStatus').textContent=t('channelTesting');renderBinaural();const unlocked=api.start(false);Promise.resolve(unlocked).then(ok=>ok?engine.testChannels():false).then(ok=>{$('channelStatus').textContent=t(ok?'channelDone':'channelFailed');}).catch(()=>{$('channelStatus').textContent=t('channelFailed');}).finally(()=>{channelTesting=false;if(!alreadyListening&&sessionTicket===startSerial&&gestureTicket===audioGestureSerial&&!clock.read(Date.now()).running)api.stop();renderBinaural();});});
   for(const id of ['begin','strike','focusStop','testAudio'])$(id).addEventListener('click',()=>{audioGestureSerial++;});
   $('instrument').addEventListener('pointerdown',()=>{audioGestureSerial++;});$('instrument').addEventListener('keydown',()=>{audioGestureSerial++;});
   document.querySelectorAll('.parameters input').forEach(input=>input.addEventListener('input',()=>{if(!applying){custom=true;configured=true;renderSelected();}}));
   $('languageSelect').addEventListener('change',event=>language(event.target.value));
   $('saveMix').addEventListener('click',saveMix);$('loadMix').addEventListener('click',loadMix);$('clearMix').addEventListener('click',clearMix);
-  window.addEventListener('aftertone:state',event=>{if(!event.detail.listening&&!event.detail.starting&&clock.read(performance.now()).running){clock.pause(performance.now());cancelAnimationFrame(raf);sessionNotice='practicePaused';releaseAwake();renderSession();}renderBinaural();});
+  window.addEventListener('aftertone:state',event=>{if(!event.detail.listening&&!event.detail.starting&&clock.read(Date.now()).running){clearSessionEnd();clock.pause(Date.now());cancelAnimationFrame(raf);sessionNotice='practicePaused';releaseAwake();renderSession();}renderBinaural();});
   window.addEventListener('aftertone:stop',()=>{if(pending){startSerial++;pending=false;sessionNotice='practicePaused';renderSession();}});
   window.addEventListener('aftertone:mode',event=>{if(!event.detail.auto&&$('pulseLink').checked){$('pulseLink').checked=false;api.setPulsePace(null);api.holdAutomatic(false);renderBio(bio?.getMetrics());}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){bio?.disconnect();releaseAwake();if(pending||clock.read(performance.now()).running)pauseSession();}});
-  window.addEventListener('pagehide',()=>{bio?.disconnect();releaseAwake();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){bio?.disconnect();releaseAwake();cancelAnimationFrame(raf);}
+    else{const now=Date.now(),s=clock.read(now);if(s.running){if(s.finished)completeSession(now);else{lastSecond=-1;renderSession(now);keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);}}}
+  });
+  window.addEventListener('pagehide',()=>{clearSessionEnd();bio?.disconnect();releaseAwake();});
   setInterval(()=>{if(bio&&!document.hidden)renderBio(bio.getMetrics());},750);
   language(lang);
   const linkedPractice=data.programs.find(p=>p.id===pageQuery.get('practice'));

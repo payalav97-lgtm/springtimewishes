@@ -39,6 +39,7 @@
       this._voices = [];
       this._retiring = new Set();
       this._openingVoices = [];
+      this._backgroundVoices = new Set();
       this._openingUntil = 0;
       this._rubSource = null;
       this._binauralSources = [];
@@ -189,6 +190,7 @@
       this._voices = [];
       this._retiring.clear();
       this._openingVoices = [];
+      this._backgroundVoices = new Set();
       this._openingUntil = 0;
       this._rubSource = null;
       this._binauralSources = [];
@@ -259,7 +261,10 @@
       this.echoAnalyser.connect(this.master);
       this.master.connect(this.compressor);
       this.compressor.connect(this.ceiling);
-      this.ceiling.connect(this.analyser);
+      this._sessionOutput = ctx.createGain();
+      this._sessionOutput.gain.value = 1;
+      this.ceiling.connect(this._sessionOutput);
+      this._sessionOutput.connect(this.analyser);
       this.analyser.connect(ctx.destination);
       this._impulseBuffer = this._impulse();
       this._createEffects();
@@ -472,6 +477,8 @@
       const serial = ++this._serial;
       this._wanted = true;
       try {
+        // Opt into media-style playback on platforms that support Audio Session.
+        try { if (global.navigator?.audioSession) global.navigator.audioSession.type = 'playback'; } catch (_) {}
         if (!this.ctx || this.ctx.state === 'closed') this._setup();
         const ctx = this.ctx;
         this._emit('starting');
@@ -480,6 +487,7 @@
         this._hold(this.master.gain);
         this._hold(this.rubGain.gain);
         // Resume occurs before any network/decode await, inside the real gesture.
+        this.setSessionLimit(null);
         const resumed = ctx.resume();
         const silent = ctx.createBufferSource();
         silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
@@ -649,6 +657,55 @@
       return true;
     }
 
+    // Queue recorded strikes on the audio timeline, independent of the UI clock.
+    scheduleBackgroundStrike(delaySeconds, strength = this.parameters.force) {
+      const ctx = this.ctx;
+      if (!this._wanted || !ctx || ctx.state !== 'running' || !this.sampleReady) return false;
+      const now = ctx.currentTime, start = now + Math.max(.01, delaySeconds) + .040;
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = this._buffers.strike;
+      source.playbackRate.value = this.parameters.frequency / STRIKE_REFERENCE;
+      const level = .45 + .55 * Math.sqrt(clamp(strength, 0, 1, .70));
+      const lifetime = Math.min(this.parameters.resonance, source.buffer.duration / source.playbackRate.value);
+      const fade = Math.min(4, lifetime * .20);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(level, start + .003);
+      gain.gain.setValueAtTime(level, start + Math.max(.004, lifetime - fade));
+      gain.gain.exponentialRampToValueAtTime(Math.max(.000001, level * .001), start + lifetime);
+      source.connect(gain); gain.connect(this.bus);
+      const voice = {source, gain, startedAt:start};
+      this._backgroundVoices.add(voice);
+      source.onended = () => { this._backgroundVoices.delete(voice); try { source.disconnect(); gain.disconnect(); } catch (_) {} };
+      source.start(start); source.stop(start + lifetime + .025);
+      return true;
+    }
+
+    clearBackground(futureOnly = false) {
+      const now = this.ctx?.currentTime || 0;
+      let next = null;
+      for (const voice of [...this._backgroundVoices]) {
+        if (futureOnly && voice.startedAt <= now) continue;
+        if (voice.startedAt > now) next = Math.min(next ?? Infinity, Math.max(0, voice.startedAt - now - .040));
+        this._backgroundVoices.delete(voice);
+        try { voice.source.stop(); } catch (_) {}
+        try { voice.source.disconnect(); voice.gain.disconnect(); } catch (_) {}
+      }
+      return next;
+    }
+
+    setSessionLimit(remainingSeconds) {
+      if (!this.ctx || !this._sessionOutput || this.ctx.state === 'closed') return;
+      const now = this.ctx.currentTime, gain = this._sessionOutput.gain;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(1, now);
+      if (Number.isFinite(remainingSeconds)) {
+        const end = now + Math.max(0, remainingSeconds);
+        gain.setValueAtTime(1, end);
+        gain.linearRampToValueAtTime(0, end + 2);
+      }
+    }
+
     // Opening phrases use their own recorded voices, so an idle pointer's
     // setRubbing({contact: 0}) cannot erase a deliberately scheduled swell.
     // This method never activates audio; call it only after a genuine unlock.
@@ -746,6 +803,7 @@
     }
 
     _haltSources() {
+      this.clearBackground();
       this._cancelChannelTest();
       this._cancelOpening();
       for (const source of this._binauralSources) {try {source.stop(); source.disconnect();} catch (_) {}}
@@ -768,6 +826,7 @@
       this._wanted = false;
       this.rubbing.contact = 0; this.rubbing.speed = 0; this.energy = 0;
       this._stopTicker();
+      this.clearBackground(true);
       if (this._stopTimer !== null) clearTimeout(this._stopTimer);
       this._stopTimer = null;
       if (this._stopResolve) { this._stopResolve(); this._stopResolve = null; }
@@ -849,6 +908,7 @@
     async dispose() {
       this._dead = true; this._wanted = false; this._serial++;
       this._stopTicker();
+      this.clearBackground(true);
       if (this._stopTimer !== null) clearTimeout(this._stopTimer);
       if (this._stopResolve) {this._stopResolve(); this._stopResolve = null;}
       if (this._fetchController) this._fetchController.abort();

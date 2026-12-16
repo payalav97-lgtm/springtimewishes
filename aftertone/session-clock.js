@@ -1,4 +1,4 @@
-/* Timer holds elapsed listening time only. Background suspension pauses it. */
+/* Timer holds elapsed listening time; hiding the page does not pause it. */
 (function(global){
   'use strict';
   class SessionClock{

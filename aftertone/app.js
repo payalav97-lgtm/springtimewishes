@@ -10,6 +10,7 @@
   const tr=key=>window.AftertoneI18n.t(key);
   let listening=false,starting=false,activation=null,generation=0,auto=false,pointer=null,keySinging=false;
   let pulseInterval=null,autoHold=false,openingHoldUntil=0;
+  let sessionDeadline=null,backgroundTimer=0;
   let shape=null,elapsedStart=0,nextHit=0,frameId=0,lastStatus='',lastCue=-Infinity,lastClock=-1;
   let metrics={rms:0,peak:0,energy:0};
   let qaBusy=false;
@@ -17,7 +18,7 @@
     onState:state=>{
       if(state==='suspended'&&starting)return;
       if(['suspended','interrupted','closed','blocked','error'].includes(state)){
-        if(listening||starting){listening=false;starting=false;activation=null;generation++;releaseGesture();cancelAnimationFrame(frameId);updateUI();setStatus(state==='interrupted'?'tap to resume':'sound off');}
+        if(listening||starting){listening=false;starting=false;activation=null;generation++;sessionDeadline=null;stopBackground();releaseGesture();cancelAnimationFrame(frameId);updateUI();setStatus(state==='interrupted'?'tap to resume':'sound off');}
       }
     },
     onError:error=>showError(error)
@@ -58,14 +59,15 @@
       listening=true;starting=false;elapsedStart=performance.now();lastClock=-1;nextHit=performance.now()+get('interval')*1000;
       updateUI();setStatus('listening');
       if(cue)strike();
-      cancelAnimationFrame(frameId);frameId=requestAnimationFrame(frame);
+      cancelAnimationFrame(frameId);
+      if(document.hidden)scheduleBackground();else frameId=requestAnimationFrame(frame);
       return true;
     }).catch(error=>{if(ticket===generation){listening=false;starting=false;showError(error);updateUI();}return false;}).finally(()=>{if(activation===promise)activation=null;});
     activation=promise;return promise;
   }
   function stop(immediate=false,fadeSeconds){
     generation++;activation=null;starting=false;listening=false;
-    openingHoldUntil=0;
+    openingHoldUntil=0;sessionDeadline=null;stopBackground();
     releaseGesture();keySinging=false;cancelAnimationFrame(frameId);
     engine.silence({immediate,fadeSeconds});
     window.dispatchEvent(new CustomEvent('aftertone:stop'));
@@ -151,8 +153,10 @@
     }else el.point.style.opacity='0';
   }
   function changeMode(next){
+    if(document.hidden)stopBackground();
     auto=next;$('touchMode').setAttribute('aria-pressed',String(!auto));$('autoMode').setAttribute('aria-pressed',String(auto));$('interval').disabled=!auto;nextHit=performance.now()+get('interval')*1000;updateUI();
     window.dispatchEvent(new CustomEvent('aftertone:mode',{detail:{auto}}));
+    if(document.hidden)scheduleBackground();
   }
   $('touchMode').addEventListener('click',()=>changeMode(false));$('autoMode').addEventListener('click',()=>changeMode(true));
   document.querySelectorAll('.parameters input[type=range]').forEach(input=>input.addEventListener('input',()=>{
@@ -167,7 +171,38 @@
   $('closeHelp').addEventListener('click',()=>$('soundHelp').close());
   $('soundHelp').addEventListener('click',event=>{if(event.target===$('soundHelp')){const r=$('soundHelp').getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)$('soundHelp').close();}});
   $('testAudio').addEventListener('click',()=>{ensureListening(false).then(ok=>{if(ok){strike();$('helpStatus').textContent=tr('helpPlaying');}});});
-  function hide(){if(document.hidden){generation++;activation=null;listening=false;starting=false;releaseGesture();releaseKeys();cancelAnimationFrame(frameId);engine.suspend();updateUI();draw(0);}}
+  // requestAnimationFrame is a visual clock only; it stops in a hidden tab.
+  function stopBackground(){
+    clearInterval(backgroundTimer);backgroundTimer=0;
+    const next=engine.clearBackground(true);
+    if(next!==null)nextHit=performance.now()+next*1000;
+  }
+  function scheduleBackground(){
+    if(!document.hidden||!listening||!auto||autoHold||qaBusy)return;
+    const now=performance.now(),remaining=sessionDeadline===null?300000:Math.max(0,sessionDeadline-Date.now());
+    if(!remaining)return;
+    const interval=Math.max(1,(pulseInterval??get('interval'))||15)*1000,until=now+remaining;
+    let cue=Math.max(now+50,nextHit,openingHoldUntil);
+    for(;cue<until;cue+=interval){
+      if(!engine.scheduleBackgroundStrike((cue-now)/1000,get('force')/100))break;
+    }
+    nextHit=cue;
+    if(sessionDeadline===null&&!backgroundTimer)backgroundTimer=setInterval(scheduleBackground,60000);
+  }
+  function refreshBackground(){
+    if(!document.hidden)return;
+    stopBackground();scheduleBackground();
+  }
+  function hide(){
+    releaseGesture();releaseKeys();cancelAnimationFrame(frameId);
+    if(document.hidden){
+      // Release optional sensor before scheduling the fixed interval.
+      Promise.resolve().then(()=>{if(document.hidden)scheduleBackground();});
+    }else{
+      stopBackground();
+      if(listening){nextHit=Math.max(performance.now()+50,nextHit);frameId=requestAnimationFrame(frame);}
+    }
+  }
   document.addEventListener('visibilitychange',hide);
   window.addEventListener('pagehide',()=>stop(true));
   window.addEventListener('blur',()=>{releaseGesture();releaseKeys();});
@@ -182,8 +217,9 @@
     getState:()=>({listening,starting,auto,parameters:params()}),
     refresh:()=>{lastStatus='';updateUI();},
     setControls(values){for(const [id,value] of Object.entries(values)){const input=$(id);if(!input||!input.matches('.parameters input'))continue;input.value=String(value);input.parentElement.querySelector('output').textContent=input.value+input.dataset.unit;}$('afterHz').textContent=get('frequency')+' Hz';engine.setParameters(params());},
-    setPulsePace(seconds){pulseInterval=Number.isFinite(seconds)?Math.max(5,Math.min(40,seconds)):null;},
-    holdAutomatic(hold){autoHold=Boolean(hold);},
+    setPulsePace(seconds){pulseInterval=Number.isFinite(seconds)?Math.max(5,Math.min(40,seconds)):null;refreshBackground();},
+    holdAutomatic(hold){autoHold=Boolean(hold);refreshBackground();},
+    setSessionRemaining(ms){sessionDeadline=Date.now()+Math.max(0,ms);engine.setSessionLimit(Math.max(0,ms)/1000);refreshBackground();},
     setFocus:focus
   };
 
