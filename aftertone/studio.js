@@ -93,7 +93,7 @@
     syncBinaural();api.setMode(true);
     // This invocation reaches AudioContext.resume synchronously in the click.
     const activation=api.start(false);
-    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}const position=clock.read(Date.now());if(!engine.startPracticeBed(selected.id,position.elapsed/1000,position.remaining/1000)){api.stop();sessionNotice='sessionAudioFailed';renderSession();return;}api.playOpening(fresh?selected.opening:{duration:6,cues:[{type:'swell',at:0,level:.55,attack:1.5,hold:1,release:3.5,softness:.6}]});clock.start(Date.now());const remaining=clock.read(Date.now()).remaining;api.setSessionRemaining(remaining);armSessionEnd(remaining);lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);if(fresh)window.AftertoneReader?.open({trigger:$('sessionStart')});}
+    try{const ok=await activation;if(ticket!==startSerial||!ok){if(ticket===startSerial)sessionNotice='sessionAudioFailed';return;}const position=clock.read(Date.now());if(!engine.startPracticeBed(selected.id,position.elapsed/1000,position.remaining/1000,fresh?selected.opening:null)){api.stop();sessionNotice='sessionAudioFailed';renderSession();return;}clock.start(Date.now());const remaining=clock.read(Date.now()).remaining;api.setSessionRemaining(remaining);armSessionEnd(remaining);lastSecond=-1;keepAwake();cancelAnimationFrame(raf);raf=requestAnimationFrame(sessionFrame);if(fresh)window.AftertoneReader?.open({trigger:$('sessionStart')});}
     catch{sessionNotice='sessionAudioFailed';}
     finally{if(ticket===startSerial){pending=false;renderSession();renderBinaural();}}
   }

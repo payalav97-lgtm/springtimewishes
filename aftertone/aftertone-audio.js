@@ -13,16 +13,16 @@
   const clamp = (v, lo, hi, fallback = lo) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : fallback;
   const clock = () => global.performance && performance.now ? performance.now() : Date.now();
   const noop = () => {};
-  // A continuous, recorded rubbed-bowl layer for timed practices only.
-  // These are musical envelope choices, not therapeutic frequency prescriptions.
+  // Timed listening scores use the original recordings, with restrained
+  // dynamics and soft, overlapping accents. These are artistic choices.
   const PRACTICE_BEDS = {
-    return:  {floor:.25, crest:.43, period:19, second:47, cutoff:6800, end:.90},
-    release: {floor:.36, crest:.61, period:24, second:61, cutoff:3100, end:.88},
-    steady:  {floor:.29, crest:.47, period:10, second:0,  cutoff:4800, end:.96, breath:true},
-    alpha:   {floor:.26, crest:.44, period:28, second:73, cutoff:4900, end:.92},
-    drift:   {floor:.30, crest:.50, period:43, second:89, cutoff:3500, end:.86},
-    focus:   {floor:.24, crest:.43, period:16, second:37, cutoff:7600, end:.96},
-    sleep:   {floor:.22, crest:.37, period:48, second:97, cutoff:2200, end:.72}
+    return:  {floor:.40, crest:.47, period:42, second:101, cutoff:6800, end:.96, accent:.40, attack:.12, entry:2},
+    release: {floor:.49, crest:.55, period:64, second:137, cutoff:3100, end:.94, accent:.25, attack:.42, entry:4},
+    steady:  {floor:.43, crest:.52, period:10, second:0, cutoff:4800, end:.97, accent:.23, attack:.24, entry:2, breath:true},
+    alpha:   {floor:.42, crest:.48, period:59, second:131, cutoff:4900, end:.96, accent:.28, attack:.40, entry:3},
+    drift:   {floor:.45, crest:.51, period:83, second:173, cutoff:3500, end:.93, accent:.23, attack:.48, entry:4},
+    focus:   {floor:.39, crest:.46, period:31, second:79, cutoff:7600, end:.97, accent:.36, attack:.15, entry:2},
+    sleep:   {floor:.36, crest:.40, period:97, second:197, cutoff:2200, end:.87, accent:.16, attack:.55, entry:5}
   };
 
   class AftertoneAudio {
@@ -141,7 +141,7 @@
         .then(([strike, rub]) => {
           if (this._dead || this.ctx !== ctx || ctx.state === 'closed') throw new Error('Audio was closed before its recordings were ready.');
           if (!(strike.duration > 1) || !(rub.duration > .25)) throw new Error('The bowl recordings could not be decoded. Please reload this page.');
-          this._buffers = {strike, rub};
+          this._buffers = {strike, rub, practiceRub: null};
           this.sampleReady = true;
           this._assetError = null;
         })
@@ -557,8 +557,13 @@
       if (this.ctx && this.ctx.state !== 'closed') {
         if (this._rubSource) this._target(this._rubSource.playbackRate, p.frequency / RUB_REFERENCE, .08);
         if (this._practiceBed) {
-          this._target(this._practiceBed.source.playbackRate, p.frequency / RUB_REFERENCE, .08);
-          this._target(this._practiceBed.force.gain, .45 + .55 * Math.sqrt(p.force), .12);
+          const bed = this._practiceBed;
+          this._target(bed.source.playbackRate, p.frequency / RUB_REFERENCE, .08);
+          this._target(bed.force.gain, .45 + .55 * Math.sqrt(p.force), .12);
+          for (const voice of bed.cues) this._target(voice.source.playbackRate, p.frequency / STRIKE_REFERENCE, .08);
+          if (p.resonance !== oldResonance && bed.cadence) {
+            this.setPracticeCadence(bed.cadence.pace, bed.cadence.enabled, true);
+          }
         }
         for (const voice of this._voices) {
           this._target(voice.source.playbackRate, p.frequency / STRIKE_REFERENCE, .08);
@@ -724,33 +729,77 @@
       }
     }
 
-    // Schedule a whole-session envelope on the audio clock. The loop and its
-    // automation keep running when UI frames/timers are throttled in a hidden tab.
-    // This voice is independent of the touch-rub gain and individual strikes.
-    startPracticeBed(id, elapsedSeconds, remainingSeconds) {
+    // The original rubbed recording is a short, phase-selected loop. Its
+    // amplitude still pulses quickly. Level its circular RMS envelope for
+    // timed sessions only; keep the original waveform for the touch instrument.
+    _levelPracticeLoop() {
+      if (this._buffers.practiceRub) return this._buffers.practiceRub;
+      const input = this._buffers.rub, sr = input.sampleRate, n = input.length;
+      const output = this.ctx.createBuffer(input.numberOfChannels, n, sr);
+      const channels = Array.from({length: input.numberOfChannels}, (_, ch) => input.getChannelData(ch));
+      const power = new Float64Array(3 * n + 1);
+      for (let i = 0; i < 3 * n; i++) {
+        let sum = 0;
+        for (const data of channels) sum += data[i % n] ** 2;
+        power[i + 1] = power[i] + sum / channels.length;
+      }
+      const half = Math.max(1, Math.min(Math.floor(n / 4), Math.round(sr * .045)));
+      const points = Math.max(4, Math.ceil(input.duration / .010));
+      const factors = new Float32Array(points);
+      for (let i = 0; i < points; i++) {
+        const center = n + Math.floor(i * n / points);
+        const rms = Math.sqrt((power[center + half] - power[center - half]) / (2 * half));
+        factors[i] = clamp(.18 / Math.max(.015, rms), .60, 1.95);
+      }
+      let peak = 0;
+      for (let ch = 0; ch < channels.length; ch++) {
+        const data = channels[ch], dest = output.getChannelData(ch);
+        for (let i = 0; i < n; i++) {
+          const point = i * points / n, left = Math.floor(point), f = point - left;
+          const a = factors[left], b = factors[(left + 1) % points];
+          const smooth = f * f * (3 - 2 * f);
+          const value = data[i] * (a + (b - a) * smooth);
+          dest[i] = value; peak = Math.max(peak, Math.abs(value));
+        }
+      }
+      if (peak > .82) {
+        for (let ch = 0; ch < channels.length; ch++) {
+          const dest = output.getChannelData(ch);
+          for (let i = 0; i < n; i++) dest[i] *= .82 / peak;
+        }
+      }
+      this._buffers.practiceRub = output;
+      return output;
+    }
+
+    hasPracticeBed() { return Boolean(this._wanted && this._practiceBed); }
+
+    // One composition on the audio clock, not a chain of foreground/background
+    // timers. Only the opening/ending have fades; no intermediate silence.
+    startPracticeBed(id, elapsedSeconds, remainingSeconds, opening = null) {
       const ctx = this.ctx, profile = PRACTICE_BEDS[id];
       if (!profile || !this._wanted || !ctx || ctx.state !== 'running' || !this.sampleReady) return false;
       const remaining = Number(remainingSeconds), elapsed = Math.max(0, Number(elapsedSeconds) || 0);
       if (!Number.isFinite(remaining) || remaining <= 0 || remaining > 1800.5) return false;
       this._stopPracticeBed();
+      this.clearBackground(true);
+      this.cancelOpening({fadeSeconds:.2});
       const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
       const gain = ctx.createGain(), force = ctx.createGain();
-      source.buffer = this._buffers.rub;
+      source.buffer = this._levelPracticeLoop();
       source.loop = true;
       source.loopStart = 0; source.loopEnd = source.buffer.duration;
       source.playbackRate.value = this.parameters.frequency / RUB_REFERENCE;
       filter.type = 'lowpass'; filter.Q.value = .45; filter.frequency.value = profile.cutoff;
       force.gain.value = .45 + .55 * Math.sqrt(this.parameters.force);
       const total = elapsed + remaining;
-      const count = Math.max(2, Math.ceil(remaining * 4) + 1);
+      const count = Math.max(2, Math.ceil(remaining * 8) + 1);
       const curve = new Float32Array(count);
       for (let i = 0; i < count; i++) {
         const local = remaining * i / (count - 1), t = elapsed + local;
         const progress = Math.min(1, t / total);
         let motion;
         if (profile.breath) {
-          // A smooth swell on the four-second inhale, softening during the
-          // six-second exhale; the sound never disappears between breaths.
           const phase = t % 10;
           const x = phase < 4 ? phase / 4 : 1 - (phase - 4) / 6;
           motion = .5 - .5 * Math.cos(Math.PI * x);
@@ -758,27 +807,41 @@
           motion = .5 + .34 * Math.sin(2 * Math.PI * t / profile.period)
                       + .16 * Math.sin(2 * Math.PI * t / profile.second + .7);
         }
-        // Longer sessions unfold gradually instead of repeating a short phrase.
-        // Even the last phase retains the floor until the session-output fade.
-        const contour = 1 - (1 - profile.end) * progress * progress;
+        const contour = 1 + .045 * Math.sin(Math.PI * progress) - (1 - profile.end) * progress ** 3;
         const level = (profile.floor + (profile.crest - profile.floor) * motion) * contour;
-        curve[i] = level * Math.min(1, local / .45);
+        // An audible gentle entrance, then gradual settling. A resume does
+        // not replay the opening phrase or restart the composition's contour.
+        const x = Math.min(1, local / .36);
+        const arrival = x * x * (3 - 2 * x) *
+          (elapsed > 0 ? 1 : .80 + .20 * Math.min(1, local / profile.entry));
+        curve[i] = level * arrival;
       }
-      const start = ctx.currentTime + .015;
+      const start = ctx.currentTime + .025;
       gain.gain.value = 0;
       source.connect(filter); filter.connect(gain); gain.connect(force); force.connect(this.bus);
-      const voice = {source, filter, gain, force};
-      this._practiceBed = voice;
+      const bed = {source, filter, gain, force, profile, start, elapsed, remaining,
+        total, end:start + remaining, cues:new Set(), cadence:null, lastCueAt:-Infinity,
+        openingDuration:elapsed === 0 ? clamp(opening?.duration, 0, 45, 0) : 0};
+      this._practiceBed = bed;
       source.onended = () => {
-        if (this._practiceBed === voice) this._practiceBed = null;
-        for (const n of [source, filter, gain, force]) {try {n.disconnect();} catch (_) {}}
+        if (this._practiceBed === bed) this._stopPracticeBed();
+        else for (const n of [source, filter, gain, force]) {try {n.disconnect();} catch (_) {}}
       };
       try {
         gain.gain.setValueCurveAtTime(curve, start, remaining);
-        // Start at the corresponding point in the recorded loop after resume.
         const offset = (elapsed * source.playbackRate.value) % source.buffer.duration;
         source.start(start, offset);
-        source.stop(start + remaining + 2.1);
+        source.stop(bed.end + 2.1);
+        // Opening swells are now part of the continuous bed, not an extra
+        // copy of the same short loop beating against it. Keep opening strikes
+        // as softened, recorded accents when the selected practice calls for them.
+        if (elapsed === 0 && Array.isArray(opening?.cues)) {
+          for (const cue of opening.cues.slice(0,4)) {
+            if (cue.type !== 'strike') continue;
+            const at = start + clamp(cue.at,0,20,0);
+            this._schedulePracticeCue(bed, at, clamp(cue.level,0,1,.65), true);
+          }
+        }
         return true;
       } catch (error) {
         this._stopPracticeBed();
@@ -787,12 +850,76 @@
       }
     }
 
+    _schedulePracticeCue(bed, start, intensity, opening = false) {
+      const ctx = this.ctx, p = bed.profile;
+      const room = bed.end - start;
+      if (room < .8) return false;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+      source.buffer = this._buffers.strike;
+      source.playbackRate.value = this.parameters.frequency / STRIKE_REFERENCE;
+      const lifetime = Math.min(this.parameters.resonance, source.buffer.duration / source.playbackRate.value, room + 1.5);
+      if (lifetime < .8) return false;
+      const t = bed.elapsed + start - bed.start, progress = clamp(t / bed.total,0,1);
+      const phrasing = .87 + .10 * Math.sin(t * .19 + .6) + .03 * Math.sin(t * .071);
+      const level = p.accent * (opening ? .8 + .2 * intensity : phrasing) *
+        (1 - (1 - p.end) * progress);
+      filter.type = 'lowpass'; filter.Q.value = .5; filter.frequency.value = p.cutoff;
+      const attack = Math.min(lifetime * .25, p.attack), fade = Math.min(4.5, lifetime * .32);
+      const release = Math.max(start + attack, start + lifetime - fade);
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(level, start + attack);
+      gain.gain.setValueAtTime(level, release);
+      gain.gain.linearRampToValueAtTime(0, start + lifetime);
+      source.connect(filter); filter.connect(gain); gain.connect(bed.force);
+      const voice = {source, gain, filter, startedAt:start, opening, cancelled:false};
+      bed.cues.add(voice);
+      source.onended = () => {
+        if (!voice.cancelled && !voice.opening) bed.lastCueAt = Math.max(bed.lastCueAt, start);
+        bed.cues.delete(voice);
+        for (const n of [source, gain, filter]) {try {n.disconnect();} catch (_) {}}
+      };
+      source.start(start); source.stop(start + lifetime + .01);
+      return true;
+    }
+
+    // Keep the selected interval (including live pulse-linked timing). Changes
+    // replace future accents only; the sustained bowl and audible tails continue.
+    setPracticeCadence(seconds, enabled, rebuild = false) {
+      const bed = this._practiceBed;
+      if (!bed || !this._wanted || this.ctx.state !== 'running') return;
+      const pace = clamp(seconds,5,40,15), active = Boolean(enabled);
+      if (!rebuild && bed.cadence && bed.cadence.enabled === active && Math.abs(bed.cadence.pace - pace) < .3) return;
+      const now = this.ctx.currentTime;
+      bed.cadence = {pace, enabled:active};
+      this._clearPracticeCues(true, true, now + (active ? .25 : 0));
+      if (!active) return;
+      const origin = bed.start - bed.elapsed;
+      const first = origin + Math.max(pace, bed.openingDuration);
+      let next = first + Math.max(0, Math.ceil((Math.max(now + .25, bed.start) - first) / pace)) * pace;
+      const previous = Math.max(bed.lastCueAt, ...Array.from(bed.cues).filter(v=>!v.opening).map(v=>v.startedAt));
+      if (Number.isFinite(previous)) next = Math.max(next, previous + pace);
+      for (; next < bed.end - .8; next += pace) this._schedulePracticeCue(bed, next, 1);
+    }
+
+    _clearPracticeCues(futureOnly = false, keepOpening = false, threshold = this.ctx?.currentTime || 0) {
+      const bed = this._practiceBed;
+      if (!bed) return;
+      for (const voice of [...bed.cues]) {
+        if ((futureOnly && voice.startedAt <= threshold) || (keepOpening && voice.opening)) continue;
+        voice.cancelled = true; bed.cues.delete(voice);
+        try {voice.source.stop();} catch (_) {}
+        for (const n of [voice.source, voice.gain, voice.filter]) {try {n.disconnect();} catch (_) {}}
+      }
+    }
+
     _stopPracticeBed() {
-      const voice = this._practiceBed;
+      const bed = this._practiceBed;
+      if (!bed) return;
+      this._clearPracticeCues();
       this._practiceBed = null;
-      if (!voice) return;
-      try {voice.source.stop();} catch (_) {}
-      for (const n of [voice.source, voice.filter, voice.gain, voice.force]) {try {n.disconnect();} catch (_) {}}
+      try {bed.source.stop();} catch (_) {}
+      for (const n of [bed.source, bed.filter, bed.gain, bed.force]) {try {n.disconnect();} catch (_) {}}
     }
 
     // Opening phrases use their own recorded voices, so an idle pointer's
@@ -917,6 +1044,7 @@
       this.rubbing.contact = 0; this.rubbing.speed = 0; this.energy = 0;
       this._stopTicker();
       this.clearBackground(true);
+      this._clearPracticeCues(true);
       if (this._stopTimer !== null) clearTimeout(this._stopTimer);
       this._stopTimer = null;
       if (this._stopResolve) { this._stopResolve(); this._stopResolve = null; }
@@ -970,7 +1098,7 @@
         rms: main.rms, peak: main.peak, dryRms: dry.rms, reverbRms: reverb.rms, echoRms: echo.rms,
         energy: this.energy, rubContact: this.rubbing.contact, rubSpeed: this.rubbing.speed,
         activeVoiceCount: this._voices.length, sustainedOscillatorCount: 0,
-        sampleVoiceCount: this._voices.length + this._retiring.size + this._openingVoices.length + (this._rubSource ? 1 : 0) + (this._practiceBed ? 1 : 0),
+        sampleVoiceCount: this._voices.length + this._retiring.size + this._openingVoices.length + (this._rubSource ? 1 : 0) + (this._practiceBed ? 1 + this._practiceBed.cues.size : 0),
         sampleReady: this.sampleReady, sampleLoading: this.sampleLoading,
         opening: {
           active: this._wanted && this.ctx?.state === 'running' && this.ctx.currentTime < this._openingUntil,

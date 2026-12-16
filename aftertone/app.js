@@ -134,7 +134,7 @@
     if(!qaBusy){
       const signal=keySinging?{contact:1,speed:1.8,pressure:.55,angle:now*.0018}:pointer?tracker.sample(now):{contact:0,speed:0,pressure:0,angle:0};
       engine.setRubbing(signal);
-      if(auto&&!autoHold&&now>=nextHit&&now>=openingHoldUntil&&!pointer&&!keySinging)strike();
+      if(auto&&!autoHold&&!engine.hasPracticeBed()&&now>=nextHit&&now>=openingHoldUntil&&!pointer&&!keySinging)strike();
     }
     metrics=engine.getMetrics();
     const seconds=Math.floor((now-elapsedStart)/1000);
@@ -156,13 +156,13 @@
     if(document.hidden)stopBackground();
     auto=next;$('touchMode').setAttribute('aria-pressed',String(!auto));$('autoMode').setAttribute('aria-pressed',String(auto));$('interval').disabled=!auto;nextHit=performance.now()+get('interval')*1000;updateUI();
     window.dispatchEvent(new CustomEvent('aftertone:mode',{detail:{auto}}));
-    if(document.hidden)scheduleBackground();
+    refreshBackground();
   }
   $('touchMode').addEventListener('click',()=>changeMode(false));$('autoMode').addEventListener('click',()=>changeMode(true));
   document.querySelectorAll('.parameters input[type=range]').forEach(input=>input.addEventListener('input',()=>{
     input.parentElement.querySelector('output').textContent=input.value+input.dataset.unit;
     $('afterHz').textContent=get('frequency')+' Hz';
-    if(input.id==='interval')nextHit=performance.now()+get('interval')*1000;
+    if(input.id==='interval'){nextHit=performance.now()+get('interval')*1000;refreshBackground();}
     engine.setParameters(params());
   }));
   function focus(next){document.body.classList.toggle('focus',next);$('focus').setAttribute('aria-pressed',String(next));document.querySelector('.focus-tools').hidden=!next;releaseGesture();if(next){window.scrollTo({top:0,behavior:'instant'});el.instrument.focus({preventScroll:true});}else $('focus').focus({preventScroll:true});}
@@ -178,7 +178,7 @@
     if(next!==null)nextHit=performance.now()+next*1000;
   }
   function scheduleBackground(){
-    if(!document.hidden||!listening||!auto||autoHold||qaBusy)return;
+    if(!document.hidden||!listening||!auto||autoHold||qaBusy||engine.hasPracticeBed())return;
     const now=performance.now(),remaining=sessionDeadline===null?300000:Math.max(0,sessionDeadline-Date.now());
     if(!remaining)return;
     const interval=Math.max(1,(pulseInterval??get('interval'))||15)*1000,until=now+remaining;
@@ -190,6 +190,7 @@
     if(sessionDeadline===null&&!backgroundTimer)backgroundTimer=setInterval(scheduleBackground,60000);
   }
   function refreshBackground(){
+    if(engine.hasPracticeBed()){engine.setPracticeCadence(pulseInterval??get('interval'),auto&&!autoHold);return;}
     if(!document.hidden)return;
     stopBackground();scheduleBackground();
   }
