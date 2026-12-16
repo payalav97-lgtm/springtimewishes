@@ -13,6 +13,17 @@
   const clamp = (v, lo, hi, fallback = lo) => Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : fallback;
   const clock = () => global.performance && performance.now ? performance.now() : Date.now();
   const noop = () => {};
+  // A continuous, recorded rubbed-bowl layer for timed practices only.
+  // These are musical envelope choices, not therapeutic frequency prescriptions.
+  const PRACTICE_BEDS = {
+    return:  {floor:.25, crest:.43, period:19, second:47, cutoff:6800, end:.90},
+    release: {floor:.36, crest:.61, period:24, second:61, cutoff:3100, end:.88},
+    steady:  {floor:.29, crest:.47, period:10, second:0,  cutoff:4800, end:.96, breath:true},
+    alpha:   {floor:.26, crest:.44, period:28, second:73, cutoff:4900, end:.92},
+    drift:   {floor:.30, crest:.50, period:43, second:89, cutoff:3500, end:.86},
+    focus:   {floor:.24, crest:.43, period:16, second:37, cutoff:7600, end:.96},
+    sleep:   {floor:.22, crest:.37, period:48, second:97, cutoff:2200, end:.72}
+  };
 
   class AftertoneAudio {
     constructor(options = {}) {
@@ -42,6 +53,7 @@
       this._backgroundVoices = new Set();
       this._openingUntil = 0;
       this._rubSource = null;
+      this._practiceBed = null;
       this._binauralSources = [];
       this._channelTestSources = [];
       this._channelTestTimer = null;
@@ -193,6 +205,7 @@
       this._backgroundVoices = new Set();
       this._openingUntil = 0;
       this._rubSource = null;
+      this._practiceBed = null;
       this._binauralSources = [];
       this._channelTestSources = [];
       this.sampleReady = false;
@@ -278,6 +291,7 @@
           }
         } else {
           this._cancelOpening();
+          this._stopPracticeBed();
           this.rubbing.contact = 0;
           this.rubbing.speed = 0;
           this.energy = 0;
@@ -542,6 +556,10 @@
       }
       if (this.ctx && this.ctx.state !== 'closed') {
         if (this._rubSource) this._target(this._rubSource.playbackRate, p.frequency / RUB_REFERENCE, .08);
+        if (this._practiceBed) {
+          this._target(this._practiceBed.source.playbackRate, p.frequency / RUB_REFERENCE, .08);
+          this._target(this._practiceBed.force.gain, .45 + .55 * Math.sqrt(p.force), .12);
+        }
         for (const voice of this._voices) {
           this._target(voice.source.playbackRate, p.frequency / STRIKE_REFERENCE, .08);
           if (p.resonance !== oldResonance) this._scheduleTail(voice);
@@ -706,6 +724,77 @@
       }
     }
 
+    // Schedule a whole-session envelope on the audio clock. The loop and its
+    // automation keep running when UI frames/timers are throttled in a hidden tab.
+    // This voice is independent of the touch-rub gain and individual strikes.
+    startPracticeBed(id, elapsedSeconds, remainingSeconds) {
+      const ctx = this.ctx, profile = PRACTICE_BEDS[id];
+      if (!profile || !this._wanted || !ctx || ctx.state !== 'running' || !this.sampleReady) return false;
+      const remaining = Number(remainingSeconds), elapsed = Math.max(0, Number(elapsedSeconds) || 0);
+      if (!Number.isFinite(remaining) || remaining <= 0 || remaining > 1800.5) return false;
+      this._stopPracticeBed();
+      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain(), force = ctx.createGain();
+      source.buffer = this._buffers.rub;
+      source.loop = true;
+      source.loopStart = 0; source.loopEnd = source.buffer.duration;
+      source.playbackRate.value = this.parameters.frequency / RUB_REFERENCE;
+      filter.type = 'lowpass'; filter.Q.value = .45; filter.frequency.value = profile.cutoff;
+      force.gain.value = .45 + .55 * Math.sqrt(this.parameters.force);
+      const total = elapsed + remaining;
+      const count = Math.max(2, Math.ceil(remaining * 4) + 1);
+      const curve = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const local = remaining * i / (count - 1), t = elapsed + local;
+        const progress = Math.min(1, t / total);
+        let motion;
+        if (profile.breath) {
+          // A smooth swell on the four-second inhale, softening during the
+          // six-second exhale; the sound never disappears between breaths.
+          const phase = t % 10;
+          const x = phase < 4 ? phase / 4 : 1 - (phase - 4) / 6;
+          motion = .5 - .5 * Math.cos(Math.PI * x);
+        } else {
+          motion = .5 + .34 * Math.sin(2 * Math.PI * t / profile.period)
+                      + .16 * Math.sin(2 * Math.PI * t / profile.second + .7);
+        }
+        // Longer sessions unfold gradually instead of repeating a short phrase.
+        // Even the last phase retains the floor until the session-output fade.
+        const contour = 1 - (1 - profile.end) * progress * progress;
+        const level = (profile.floor + (profile.crest - profile.floor) * motion) * contour;
+        curve[i] = level * Math.min(1, local / .45);
+      }
+      const start = ctx.currentTime + .015;
+      gain.gain.value = 0;
+      source.connect(filter); filter.connect(gain); gain.connect(force); force.connect(this.bus);
+      const voice = {source, filter, gain, force};
+      this._practiceBed = voice;
+      source.onended = () => {
+        if (this._practiceBed === voice) this._practiceBed = null;
+        for (const n of [source, filter, gain, force]) {try {n.disconnect();} catch (_) {}}
+      };
+      try {
+        gain.gain.setValueCurveAtTime(curve, start, remaining);
+        // Start at the corresponding point in the recorded loop after resume.
+        const offset = (elapsed * source.playbackRate.value) % source.buffer.duration;
+        source.start(start, offset);
+        source.stop(start + remaining + 2.1);
+        return true;
+      } catch (error) {
+        this._stopPracticeBed();
+        this._error(error);
+        return false;
+      }
+    }
+
+    _stopPracticeBed() {
+      const voice = this._practiceBed;
+      this._practiceBed = null;
+      if (!voice) return;
+      try {voice.source.stop();} catch (_) {}
+      for (const n of [voice.source, voice.filter, voice.gain, voice.force]) {try {n.disconnect();} catch (_) {}}
+    }
+
     // Opening phrases use their own recorded voices, so an idle pointer's
     // setRubbing({contact: 0}) cannot erase a deliberately scheduled swell.
     // This method never activates audio; call it only after a genuine unlock.
@@ -803,6 +892,7 @@
     }
 
     _haltSources() {
+      this._stopPracticeBed();
       this.clearBackground();
       this._cancelChannelTest();
       this._cancelOpening();
@@ -880,7 +970,7 @@
         rms: main.rms, peak: main.peak, dryRms: dry.rms, reverbRms: reverb.rms, echoRms: echo.rms,
         energy: this.energy, rubContact: this.rubbing.contact, rubSpeed: this.rubbing.speed,
         activeVoiceCount: this._voices.length, sustainedOscillatorCount: 0,
-        sampleVoiceCount: this._voices.length + this._retiring.size + this._openingVoices.length + (this._rubSource ? 1 : 0),
+        sampleVoiceCount: this._voices.length + this._retiring.size + this._openingVoices.length + (this._rubSource ? 1 : 0) + (this._practiceBed ? 1 : 0),
         sampleReady: this.sampleReady, sampleLoading: this.sampleLoading,
         opening: {
           active: this._wanted && this.ctx?.state === 'running' && this.ctx.currentTime < this._openingUntil,
